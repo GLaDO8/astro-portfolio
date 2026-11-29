@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import vercelEntry from "../api/index";
-import { handleRequest } from "../server/index";
-import * as production from "../server/production";
-import type { GarageEnv } from "../server/types";
+import { handleRequest } from "../../src/features/garage/server/index";
+import * as production from "../../src/features/garage/server/production";
+import type { GarageEnv } from "../../src/features/garage/server/types";
+import { ALL } from "../../src/pages/api/garage/[...path]";
 
 const db = new PGlite();
 const photos = new Map<string, { data: Uint8Array; type: string }>();
@@ -62,12 +62,19 @@ async function call(
 	);
 }
 async function login() {
-	const response = await call("/api/login", "POST", { password: "synthetic-garage-password" });
+	const response = await call("/api/garage/login", "POST", {
+		password: "synthetic-garage-password",
+	});
 	expect(response.status).toBe(200);
 	return response.headers.get("Set-Cookie")?.split(";")[0] ?? "";
 }
 beforeAll(async () => {
-	await db.exec(readFileSync(new URL("../migrations/0001_garage.sql", import.meta.url), "utf8"));
+	await db.exec(
+		readFileSync(
+			new URL("../../src/features/garage/migrations/0001_garage.sql", import.meta.url),
+			"utf8",
+		),
+	);
 });
 afterAll(async () => {
 	await db.close();
@@ -82,30 +89,36 @@ beforeEach(async () => {
 });
 
 describe("catalog and requests on Postgres", () => {
-	it("runs the same handlers through Vercel’s rewritten API entry point", async () => {
-		const spy = vi.spyOn(production, "productionEnv").mockReturnValue(env);
+	it("runs the same handlers through Astro’s Garage API endpoint", async () => {
+		const runtime = vi.spyOn(production, "productionEnv").mockReturnValue(env);
+		vi.stubEnv("DEV", false);
+		const route = (request: Request) => ALL({ request } as Parameters<typeof ALL>[0]);
 		try {
-			const catalog = await vercelEntry.fetch(new Request(`${origin}/api?route=products`));
+			const catalog = await route(new Request(`${origin}/api/garage/products`));
 			expect(catalog.status).toBe(200);
 			expect((await catalog.json()).products[0].pricePaise).toBe(120050);
-			const submitted = await vercelEntry.fetch(
-				new Request(`${origin}/api?route=requests`, {
+			const submitted = await route(
+				new Request(`${origin}/api/garage/requests`, {
 					method: "POST",
 					headers: { Origin: origin, "Content-Type": "application/json" },
 					body: JSON.stringify(requestData()),
 				}),
 			);
 			expect(submitted.status).toBe(201);
-			const unauthenticated = await vercelEntry.fetch(
-				new Request(`${origin}/api?route=admin/requests`),
-			);
+			const unauthenticated = await route(new Request(`${origin}/api/garage/admin/requests`));
 			expect(unauthenticated.status).toBe(401);
 		} finally {
-			spy.mockRestore();
+			vi.unstubAllEnvs();
+			runtime.mockRestore();
 		}
 	});
 	it("can reapply the initial migration without losing listings", async () => {
-		await db.exec(readFileSync(new URL("../migrations/0001_garage.sql", import.meta.url), "utf8"));
+		await db.exec(
+			readFileSync(
+				new URL("../../src/features/garage/migrations/0001_garage.sql", import.meta.url),
+				"utf8",
+			),
+		);
 		expect((await db.query("SELECT id FROM garage.products")).rows).toHaveLength(1);
 	});
 	it("only shows available listings and supports free products", async () => {
@@ -113,9 +126,9 @@ describe("catalog and requests on Postgres", () => {
 			"INSERT INTO garage.products (id,title,description,category,brand,original_url,price_paise,status) VALUES ($1,'Desk','A desk','Furniture','IKEA','https://example.com',0,'draft')",
 			[secondId],
 		);
-		expect((await (await call("/api/products")).json()).products).toHaveLength(1);
+		expect((await (await call("/api/garage/products")).json()).products).toHaveLength(1);
 		await db.query("UPDATE garage.products SET price_paise=0 WHERE id=$1", [productId]);
-		expect((await call("/api/requests", "POST", requestData())).status).toBe(201);
+		expect((await call("/api/garage/requests", "POST", requestData())).status).toBe(201);
 		const saved = await db.query<{ items: { pricePaise: number }[] }>(
 			"SELECT items FROM garage.requests",
 		);
@@ -123,11 +136,11 @@ describe("catalog and requests on Postgres", () => {
 	});
 	it("stores current prices and Bangalore atomically; retries do not duplicate a request", async () => {
 		const input = { ...requestData(), pricePaise: 1, city: "Spoofed city" };
-		expect((await call("/api/requests", "POST", input)).status).toBe(201);
+		expect((await call("/api/garage/requests", "POST", input)).status).toBe(201);
 		await db.query("UPDATE garage.products SET price_paise=400000,status='gone' WHERE id=$1", [
 			productId,
 		]);
-		expect((await call("/api/requests", "POST", input)).status).toBe(201);
+		expect((await call("/api/garage/requests", "POST", input)).status).toBe(201);
 		const saved = await db.query<{ city: string; items: { pricePaise: number }[] }>(
 			"SELECT city,items FROM garage.requests",
 		);
@@ -137,8 +150,12 @@ describe("catalog and requests on Postgres", () => {
 	});
 	it("rejects the whole box if any item is unavailable", async () => {
 		expect(
-			(await call("/api/requests", "POST", { ...requestData(), productIds: [productId, secondId] }))
-				.status,
+			(
+				await call("/api/garage/requests", "POST", {
+					...requestData(),
+					productIds: [productId, secondId],
+				})
+			).status,
 		).toBe(409);
 		expect((await db.query("SELECT id FROM garage.requests")).rows).toHaveLength(0);
 	});
@@ -152,12 +169,12 @@ describe("catalog and requests on Postgres", () => {
 			{ productIds: [productId, productId] },
 			{ company: "spam" },
 		])
-			expect((await call("/api/requests", "POST", { ...requestData(), ...patch })).status).toBe(
-				400,
-			);
+			expect(
+				(await call("/api/garage/requests", "POST", { ...requestData(), ...patch })).status,
+			).toBe(400);
 		expect(
 			(
-				await call("/api/requests", "POST", {
+				await call("/api/garage/requests", "POST", {
 					...requestData(),
 					email: "",
 					whatsapp: "+91 98765 43210",
@@ -172,16 +189,16 @@ describe("catalog and requests on Postgres", () => {
 	});
 	it("limits submissions and keeps buyer details private", async () => {
 		for (let i = 0; i < 6; i++)
-			expect((await call("/api/requests", "POST", requestData())).status).toBe(201);
-		expect((await call("/api/requests", "POST", requestData())).status).toBe(429);
-		expect((await call("/api/requests")).status).toBe(404);
-		expect((await call("/api/admin/requests")).status).toBe(401);
+			expect((await call("/api/garage/requests", "POST", requestData())).status).toBe(201);
+		expect((await call("/api/garage/requests", "POST", requestData())).status).toBe(429);
+		expect((await call("/api/garage/requests")).status).toBe(404);
+		expect((await call("/api/garage/admin/requests")).status).toBe(401);
 	});
 });
 describe("owner access and listings", () => {
 	it("preserves whitespace in passwords", async () => {
 		const response = await handleRequest(
-			new Request(`${origin}/api/login`, {
+			new Request(`${origin}/api/garage/login`, {
 				method: "POST",
 				headers: { Origin: origin, "Content-Type": "application/json" },
 				body: JSON.stringify({ password: "  synthetic-garage-password  " }),
@@ -197,45 +214,54 @@ describe("owner access and listings", () => {
 	it("rejects cross-origin writes and unauthenticated admin access", async () => {
 		expect(
 			(
-				await call("/api/login", "POST", { password: "synthetic-garage-password" }, "", {
+				await call("/api/garage/login", "POST", { password: "synthetic-garage-password" }, "", {
 					Origin: "https://other.example",
 				})
 			).status,
 		).toBe(403);
-		for (const path of ["/api/admin/products", "/api/admin/requests", "/api/admin/photos"])
+		for (const path of [
+			"/api/garage/admin/products",
+			"/api/garage/admin/requests",
+			"/api/garage/admin/photos",
+		])
 			expect((await call(path, "POST", {})).status).toBe(401);
 	});
 	it("uses secure sessions and revokes expired, rotated, and signed-out sessions", async () => {
-		const response = await call("/api/login", "POST", { password: "synthetic-garage-password" });
+		const response = await call("/api/garage/login", "POST", {
+			password: "synthetic-garage-password",
+		});
 		const header = response.headers.get("Set-Cookie") ?? "";
 		expect(header).toContain("HttpOnly; SameSite=Strict");
 		expect(header).toContain("Secure");
 		const cookie = header.split(";")[0];
-		expect((await call("/api/admin/products", "GET", undefined, cookie)).status).toBe(200);
+		expect((await call("/api/garage/admin/products", "GET", undefined, cookie)).status).toBe(200);
 		expect(
 			(
 				await handleRequest(
-					new Request(`${origin}/api/admin/products`, { headers: { Cookie: cookie } }),
+					new Request(`${origin}/api/garage/admin/products`, { headers: { Cookie: cookie } }),
 					{ ...env, passwordHash: "rotated" },
 				)
 			).status,
 		).toBe(401);
 		await db.query("UPDATE garage.sessions SET expires_at=0");
-		expect((await call("/api/admin/products", "GET", undefined, cookie)).status).toBe(401);
+		expect((await call("/api/garage/admin/products", "GET", undefined, cookie)).status).toBe(401);
 		const fresh = await login();
-		await call("/api/logout", "POST", undefined, fresh);
-		expect((await call("/api/admin/products", "GET", undefined, fresh)).status).toBe(401);
+		await call("/api/garage/logout", "POST", undefined, fresh);
+		expect((await call("/api/garage/admin/products", "GET", undefined, fresh)).status).toBe(401);
 	});
 	it("rejects wrong passwords, limits login attempts, and fails closed without a secret", async () => {
 		for (let i = 0; i < 5; i++)
-			expect((await call("/api/login", "POST", { password: "wrong" })).status).toBe(401);
+			expect((await call("/api/garage/login", "POST", { password: "wrong" })).status).toBe(401);
 		expect(
-			(await call("/api/login", "POST", { password: "synthetic-garage-password" })).status,
+			(await call("/api/garage/login", "POST", { password: "synthetic-garage-password" })).status,
 		).toBe(429);
 		expect(
 			(
 				await handleRequest(
-					new Request(`${origin}/api/login`, { method: "POST", headers: { Origin: origin } }),
+					new Request(`${origin}/api/garage/login`, {
+						method: "POST",
+						headers: { Origin: origin },
+					}),
 					{ ...env, passwordHash: undefined },
 				)
 			).status,
@@ -253,17 +279,23 @@ describe("owner access and listings", () => {
 			imageKey: null,
 			status: "available",
 		};
-		const created = await call("/api/admin/products", "POST", input, cookie);
+		const created = await call("/api/garage/admin/products", "POST", input, cookie);
 		expect(created.status).toBe(201);
 		const { id } = await created.json();
-		const catalog = await (await call("/api/products")).json();
+		const catalog = await (await call("/api/garage/products")).json();
 		expect(catalog.products.every((p: { category: string }) => p.category === "Coffee")).toBe(true);
 		expect(
-			(await call(`/api/admin/products/${id}`, "PUT", { ...input, status: "reserved" }, cookie))
-				.status,
+			(
+				await call(
+					`/api/garage/admin/products/${id}`,
+					"PUT",
+					{ ...input, status: "reserved" },
+					cookie,
+				)
+			).status,
 		).toBe(200);
 		await db.query("UPDATE garage.products SET status='gone' WHERE id=$1", [productId]);
-		expect((await (await call("/api/products")).json()).products).toHaveLength(0);
+		expect((await (await call("/api/garage/products")).json()).products).toHaveLength(0);
 		for (const patch of [
 			{ originalUrl: "javascript:alert(1)" },
 			{ pricePaise: -1 },
@@ -272,18 +304,24 @@ describe("owner access and listings", () => {
 			{ status: "public" },
 		])
 			expect(
-				(await call("/api/admin/products", "POST", { ...input, ...patch }, cookie)).status,
+				(await call("/api/garage/admin/products", "POST", { ...input, ...patch }, cookie)).status,
 			).toBe(400);
 	});
 	it("shows requests privately and updates progress", async () => {
 		const input = requestData();
-		await call("/api/requests", "POST", input);
+		await call("/api/garage/requests", "POST", input);
 		const cookie = await login();
-		const inbox = await (await call("/api/admin/requests", "GET", undefined, cookie)).json();
+		const inbox = await (await call("/api/garage/admin/requests", "GET", undefined, cookie)).json();
 		expect(inbox.requests[0].email).toBe(input.email);
 		expect(
-			(await call(`/api/admin/requests/${input.id}`, "PATCH", { status: "contacted" }, cookie))
-				.status,
+			(
+				await call(
+					`/api/garage/admin/requests/${input.id}`,
+					"PATCH",
+					{ status: "contacted" },
+					cookie,
+				)
+			).status,
 		).toBe(200);
 		expect(
 			(await db.query<{ status: string }>("SELECT status FROM garage.requests")).rows[0].status,
@@ -293,7 +331,7 @@ describe("owner access and listings", () => {
 		const cookie = await login();
 		const upload = (bytes: Uint8Array) =>
 			handleRequest(
-				new Request(`${origin}/api/admin/photos`, {
+				new Request(`${origin}/api/garage/admin/photos`, {
 					method: "POST",
 					headers: { Origin: origin, Cookie: cookie },
 					body: Buffer.from(bytes),
@@ -305,9 +343,9 @@ describe("owner access and listings", () => {
 		const saved = await upload(new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 0]));
 		expect(saved.status).toBe(201);
 		const { key } = await saved.json();
-		const photo = await call(`/api/images/${key}`);
+		const photo = await call(`/api/garage/images/${key}`);
 		expect(photo.status).toBe(200);
 		expect(photo.headers.get("Content-Type")).toBe("image/png");
-		expect((await call(`/api/images/${key}`, "HEAD")).body).toBeNull();
+		expect((await call(`/api/garage/images/${key}`, "HEAD")).body).toBeNull();
 	});
 });

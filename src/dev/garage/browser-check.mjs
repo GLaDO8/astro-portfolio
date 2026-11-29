@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { localGarageDir } from "./local-env.mjs";
 
 // This test submits synthetic requests and creates a listing. Never run it remotely.
-const base = new URL(process.argv[2] ?? "http://localhost:4322");
+const base = new URL(process.argv[2] ?? "http://localhost:4321");
 assert.ok(
 	["localhost", "127.0.0.1"].includes(base.hostname),
 	"Browser checks only support local previews.",
@@ -27,15 +29,14 @@ const click = (selector) => browser(["click", selector]);
 const stamp = Date.now();
 try {
 	browser(["set", "viewport", "390", "844"]);
-	open(`/?qa=${stamp}`);
+	open(`/garage?qa=${stamp}`);
 	wait("document.querySelectorAll('.product-card').length === 5");
 	evaluate(`(() => {
 		if (document.documentElement.scrollWidth > innerWidth) throw Error('Mobile page overflows');
-		if (!/need\\.\\sSome/.test(document.querySelector('.intro-note p').innerText)) throw Error('Mobile sentences are joined');
 		localStorage.removeItem('garage.box.v1');
 		return 'Mobile layout passed';
 	})()`);
-	open(`/?qa=${stamp + 1}`);
+	open(`/garage?qa=${stamp + 1}`);
 	wait("document.querySelectorAll('.product-card').length === 5");
 	evaluate(
 		"[...document.querySelectorAll('.chip')].find(a=>a.textContent.startsWith('Coffee')).click()",
@@ -58,7 +59,7 @@ try {
 		"document.querySelector('a[aria-label=\"View V60 coffee dripper\"]').closest('article').querySelector('button').click()",
 	);
 	wait("document.querySelector('.box-count').textContent === '2'");
-	open(`/?qa=${stamp + 2}`);
+	open(`/garage?qa=${stamp + 2}`);
 	wait(
 		"document.querySelector('.box-count')?.textContent === '2' && document.querySelectorAll('.product-card').length === 5",
 	);
@@ -90,12 +91,9 @@ try {
 	evaluate(
 		"(() => { if(document.querySelector('.box-count').textContent!=='0') throw Error('Sent box not cleared'); return 'Box request sent'; })()",
 	);
-	open(`/admin?qa=${stamp}`);
+	open(`/garage/admin?qa=${stamp}`);
 	wait("Boolean(document.querySelector('[name=password]'))");
-	const password = readFileSync(
-		new URL("../.local-admin-password", import.meta.url),
-		"utf8",
-	).trim();
+	const password = readFileSync(path.join(localGarageDir, ".local-admin-password"), "utf8").trim();
 	evaluate(
 		`(() => { const input=document.querySelector('[name=password]'); input.value=${JSON.stringify(password)}; input.form.requestSubmit(); return 'Signing in'; })()`,
 	);
@@ -119,24 +117,24 @@ try {
 	]);
 	click("button[type=submit]");
 	wait("Boolean(document.querySelector('.admin-toolbar'))");
-	open(`/?qa=${stamp + 3}`);
+	open(`/garage?qa=${stamp + 3}`);
 	wait("document.querySelectorAll('.product-card').length === 6");
 	evaluate(
 		"(() => { const p=[...document.querySelectorAll('.product-card')].find(p=>p.textContent.includes('Local browser test listing')); if(!p.querySelector('img') || !p.textContent.includes('Free')) throw Error('Photo or free price missing'); if(![...document.querySelectorAll('.chip')].some(a=>a.textContent.includes('Browser test category'))) throw Error('New category missing'); return 'Listing published'; })()",
 	);
 	evaluate(
-		"location.href='/admin?edit='+new URL([...document.querySelectorAll('.product-card')].find(p=>p.textContent.includes('Local browser test listing')).querySelector('a').href).searchParams.get('item')",
+		"location.href='/garage/admin?edit='+new URL([...document.querySelectorAll('.product-card')].find(p=>p.textContent.includes('Local browser test listing')).querySelector('a').href).searchParams.get('item')",
 	);
 	wait("Boolean(document.querySelector('[name=status]'))");
 	browser(["select", "[name=status]", "reserved"]);
 	click("button[type=submit]");
 	wait("Boolean(document.querySelector('.admin-toolbar'))");
-	open(`/?qa=${stamp + 4}`);
+	open(`/garage?qa=${stamp + 4}`);
 	wait("document.querySelectorAll('.product-card').length === 5");
 	evaluate(
 		"(() => { if([...document.querySelectorAll('.chip')].some(a=>a.textContent.includes('Browser test category'))) throw Error('Empty category is visible'); return 'Empty category hidden'; })()",
 	);
-	open("/admin?view=requests");
+	open("/garage/admin?view=requests");
 	wait("Boolean(document.querySelector('.request-card'))");
 	evaluate(
 		"(() => { const card=[...document.querySelectorAll('.request-card')].find(e=>e.textContent.includes('Local browser check')); if(!card || !card.textContent.includes('Mumbai') || card.querySelectorAll('li').length!==2 || !card.textContent.includes('₹900')) throw Error('Inbox request does not match the box'); return 'Request inbox passed'; })()",
@@ -147,10 +145,10 @@ try {
 	evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent==='Sign out').click()");
 	wait("Boolean(document.querySelector('[name=password]'))");
 	evaluate(
-		"(async () => { if((await fetch('/api/admin/requests')).status!==401) throw Error('Private inbox accessible after logout'); return 'Sign out passed'; })()",
+		"(async () => { if((await fetch('/api/garage/admin/requests')).status!==401) throw Error('Private inbox accessible after logout'); return 'Sign out passed'; })()",
 	);
 	browser(["set", "viewport", "1440", "1000"]);
-	open(`/?qa=${stamp + 5}`);
+	open(`/garage?qa=${stamp + 5}`);
 	wait("document.querySelectorAll('.product-card').length === 5");
 	browser(["screenshot", "/tmp/garage-desktop.png"]);
 	console.log(

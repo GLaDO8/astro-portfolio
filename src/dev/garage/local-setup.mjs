@@ -1,23 +1,24 @@
 import { randomBytes } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { localEnv } from "../src/dev/local-env.mjs";
-import { hashPassword } from "./password.mjs";
+import { hashPassword } from "../../features/garage/server/password.mjs";
+import { localGarageDir, openLocalGarage } from "./local-env.mjs";
 
 const root = fileURLToPath(new URL("../../..", import.meta.url));
-const app = new URL("../", import.meta.url);
-const secrets = new URL(".env.local", app);
+mkdirSync(localGarageDir, { recursive: true, mode: 0o700 });
+const secrets = path.join(localGarageDir, ".env.local");
 if (!existsSync(secrets)) {
 	const password = randomBytes(24).toString("base64url");
 	writeFileSync(secrets, `ADMIN_PASSWORD_HASH='${hashPassword(password)}'\n`, { mode: 0o600 });
-	writeFileSync(new URL(".local-admin-password", app), `${password}\n`, { mode: 0o600 });
+	writeFileSync(path.join(localGarageDir, ".local-admin-password"), `${password}\n`, {
+		mode: 0o600,
+	});
 	console.log(
-		"Created local credentials. Password: apps/garage/.local-admin-password (ignored by git).",
+		`Created local credentials. Password file: ${path.join(localGarageDir, ".local-admin-password")}`,
 	);
 }
-const passwordHash = readFileSync(secrets, "utf8").match(/^ADMIN_PASSWORD_HASH='([^']+)'/m)?.[1];
-const env = await localEnv(fileURLToPath(app), passwordHash);
+const env = await openLocalGarage();
 try {
 	if (process.argv.includes("--seed")) {
 		const fixtures = [
@@ -80,7 +81,7 @@ try {
 			);
 			await env.photos.put(`${id}.webp`, readFileSync(path.join(root, file)), "image/webp");
 		}
-		console.log("Seeded 5 clearly marked local sample listings.");
+		console.log("Seeded 5 local sample listings.");
 	}
 } finally {
 	await env.db.close();

@@ -1,7 +1,7 @@
 import { cn } from "cn";
 import type { ReactNode } from "react";
 import { useEffect, useId, useRef } from "react";
-import type { Product } from "./types";
+import type { Product } from "../types";
 
 export function BoxIcon({ className }: { className?: string }) {
 	return (
@@ -57,7 +57,7 @@ export function Photo({
 		<div className={cn("product-photo", className)}>
 			{product.imageKey ? (
 				<img
-					src={`/api/images/${product.imageKey}`}
+					src={`/api/garage/images/${product.imageKey}`}
 					alt={product.title}
 					width={800}
 					height={800}

@@ -1,0 +1,13 @@
+---
+import Admin from "@/features/garage/components/Admin";
+import "@/features/garage/style.css";
+import Page from "@/layouts/Page.astro";
+---
+
+<Page title="Garage admin — Shreyas" description="Manage Garage listings and requests." seo={{ noindex: true }}>
+    <div class="garage col-span-full font-sans text-primary">
+        <Admin client:only="react">
+            <p slot="fallback">Opening admin…</p>
+        </Admin>
+    </div>
+</Page>

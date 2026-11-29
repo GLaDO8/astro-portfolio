@@ -1,9 +1,9 @@
 import { cn } from "cn";
 import type { FormEvent } from "react";
 import { useCallback, useEffect, useState } from "react";
-import { ApiError, api, money } from "./lib";
-import { QueryLink, useQuery } from "./navigation";
-import type { GarageRequest, Product, ProductStatus } from "./types";
+import { ApiError, api, money } from "../lib";
+import { QueryLink, useQuery } from "../navigation";
+import type { GarageRequest, Product, ProductStatus } from "../types";
 import { Arrow, BoxIcon, ErrorMessage, Photo } from "./ui";
 
 export default function Admin() {
@@ -25,8 +25,8 @@ export default function Admin() {
 		setError("");
 		try {
 			const [p, r] = await Promise.all([
-				api<{ products: Product[] }>("/api/admin/products"),
-				api<{ requests: GarageRequest[] }>("/api/admin/requests"),
+				api<{ products: Product[] }>("/api/garage/admin/products"),
+				api<{ requests: GarageRequest[] }>("/api/garage/admin/requests"),
 			]);
 			setProducts(p.products);
 			setRequests(r.requests);
@@ -37,7 +37,7 @@ export default function Admin() {
 		}
 	}, [handleError]);
 	useEffect(() => {
-		api<{ authenticated: boolean }>("/api/session")
+		api<{ authenticated: boolean }>("/api/garage/session")
 			.then((result) => setAuthenticated(result.authenticated))
 			.catch(handleError);
 	}, [handleError]);
@@ -46,7 +46,7 @@ export default function Admin() {
 	}, [authenticated, load]);
 	async function logout() {
 		try {
-			await api("/api/logout", { method: "POST" });
+			await api("/api/garage/logout", { method: "POST" });
 			setAuthenticated(false);
 			setProducts([]);
 			setRequests([]);
@@ -57,15 +57,15 @@ export default function Admin() {
 	return (
 		<>
 			<header className="site-header shell">
-				<a href="/" className="wordmark">
+				<a href="/garage" className="wordmark">
 					garage<span className="wordmark-dot">.</span>
 				</a>
-				<span className="byline">The back room</span>
-				<a href="/" className="text-link small">
+				<span className="byline">Admin</span>
+				<a href="/garage" className="text-link small">
 					View garage <span aria-hidden="true">↗</span>
 				</a>
 			</header>
-			<main id="main-content" className="shell admin-main">
+			<div className="shell admin-main">
 				{authenticated === null ? (
 					<div className="empty-state">
 						<p>Checking your session…</p>
@@ -92,7 +92,7 @@ export default function Admin() {
 						<nav className="category-nav" aria-label="Admin sections">
 							<QueryLink
 								navigate={navigate}
-								href="/admin"
+								href="/garage/admin"
 								className={cn("chip", view === "listings" && "chip-active")}
 								aria-current={view === "listings" ? "page" : undefined}
 							>
@@ -100,7 +100,7 @@ export default function Admin() {
 							</QueryLink>
 							<QueryLink
 								navigate={navigate}
-								href="/admin?view=requests"
+								href="/garage/admin?view=requests"
 								className={cn("chip", view === "requests" && "chip-active")}
 								aria-current={view === "requests" ? "page" : undefined}
 							>
@@ -121,9 +121,9 @@ export default function Admin() {
 								key={edit}
 								product={editing}
 								categories={[...new Set(products.map((p) => p.category))]}
-								cancel={() => navigate("/admin")}
+								cancel={() => navigate("/garage/admin")}
 								saved={async () => {
-									navigate("/admin");
+									navigate("/garage/admin");
 									await load();
 								}}
 								sessionExpired={() => setAuthenticated(false)}
@@ -134,7 +134,7 @@ export default function Admin() {
 									<p className="small text-secondary">
 										Only available listings appear in the garage.
 									</p>
-									<QueryLink navigate={navigate} href="/admin?edit=new" className="button">
+									<QueryLink navigate={navigate} href="/garage/admin?edit=new" className="button">
 										New listing <span aria-hidden="true">+</span>
 									</QueryLink>
 								</div>
@@ -155,7 +155,7 @@ export default function Admin() {
 												</div>
 												<QueryLink
 													navigate={navigate}
-													href={`/admin?edit=${p.id}`}
+													href={`/garage/admin?edit=${p.id}`}
 													className="text-link"
 												>
 													Edit <span className="sr-only">{p.title}</span>
@@ -169,7 +169,7 @@ export default function Admin() {
 										<BoxIcon className="size-10" />
 										<h2>Make a little room.</h2>
 										<p>List your first thing. Its category will appear automatically.</p>
-										<QueryLink navigate={navigate} href="/admin?edit=new" className="button">
+										<QueryLink navigate={navigate} href="/garage/admin?edit=new" className="button">
 											Create your first listing <Arrow />
 										</QueryLink>
 									</div>
@@ -201,7 +201,7 @@ export default function Admin() {
 										<BoxIcon className="size-10" />
 										<h2>No boxes waiting yet.</h2>
 										<p>Requests will appear here when someone sends their box.</p>
-										<a href="/" className="text-link">
+										<a href="/garage" className="text-link">
 											View your garage <Arrow />
 										</a>
 									</div>
@@ -210,7 +210,7 @@ export default function Admin() {
 						)}
 					</>
 				)}
-			</main>
+			</div>
 		</>
 	);
 }
@@ -224,7 +224,7 @@ function Login({ onLogin }: { onLogin: () => void }) {
 		setSending(true);
 		setError("");
 		try {
-			await api("/api/login", {
+			await api("/api/garage/login", {
 				method: "POST",
 				body: JSON.stringify({ password: new FormData(form).get("password") }),
 			});
@@ -239,7 +239,7 @@ function Login({ onLogin }: { onLogin: () => void }) {
 	return (
 		<section className="login-panel">
 			<BoxIcon className="size-8" />
-			<p className="eyebrow">The back room</p>
+			<p className="eyebrow">Admin</p>
 			<h1>Hello, Shreyas.</h1>
 			<p className="text-secondary">Sign in to list things and look through requests.</p>
 			<form onSubmit={submit}>
@@ -267,7 +267,7 @@ function Login({ onLogin }: { onLogin: () => void }) {
 					<Arrow />
 				</button>
 			</form>
-			<a href="/" className="text-link small">
+			<a href="/garage" className="text-link small">
 				Back to the garage
 			</a>
 		</section>
@@ -315,7 +315,7 @@ function ProductEditor({
 		try {
 			let key = imageKey;
 			if (file) {
-				const result = await api<{ key: string }>("/api/admin/photos", {
+				const result = await api<{ key: string }>("/api/garage/admin/photos", {
 					method: "POST",
 					body: file,
 				});
@@ -323,19 +323,22 @@ function ProductEditor({
 				setImageKey(key);
 				setFile(null);
 			}
-			await api(product ? `/api/admin/products/${product.id}` : "/api/admin/products", {
-				method: product ? "PUT" : "POST",
-				body: JSON.stringify({
-					title: data.get("title"),
-					description: data.get("description"),
-					category: data.get("category"),
-					brand: data.get("brand"),
-					originalUrl: data.get("originalUrl"),
-					pricePaise: free ? 0 : Math.round(Number(price) * 100),
-					imageKey: key,
-					status: data.get("status") as ProductStatus,
-				}),
-			});
+			await api(
+				product ? `/api/garage/admin/products/${product.id}` : "/api/garage/admin/products",
+				{
+					method: product ? "PUT" : "POST",
+					body: JSON.stringify({
+						title: data.get("title"),
+						description: data.get("description"),
+						category: data.get("category"),
+						brand: data.get("brand"),
+						originalUrl: data.get("originalUrl"),
+						pricePaise: free ? 0 : Math.round(Number(price) * 100),
+						imageKey: key,
+						status: data.get("status") as ProductStatus,
+					}),
+				},
+			);
 			await saved();
 		} catch (e) {
 			if (e instanceof ApiError && e.status === 401) sessionExpired();
@@ -358,7 +361,7 @@ function ProductEditor({
 						<div className="product-photo">
 							{filePreview || imageKey ? (
 								<img
-									src={filePreview || `/api/images/${imageKey}`}
+									src={filePreview || `/api/garage/images/${imageKey}`}
 									alt="Listing preview"
 									width={800}
 									height={800}
@@ -541,7 +544,7 @@ function RequestCard({
 		setSending(true);
 		setError("");
 		try {
-			await api(`/api/admin/requests/${request.id}`, {
+			await api(`/api/garage/admin/requests/${request.id}`, {
 				method: "PATCH",
 				body: JSON.stringify({ status }),
 			});

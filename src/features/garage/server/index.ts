@@ -80,7 +80,7 @@ async function handle(request: Request, env: GarageEnv): Promise<Response> {
 	const path = url.pathname.replace(/\/$/, "");
 	if (!["GET", "HEAD"].includes(request.method) && request.headers.get("Origin") !== url.origin)
 		throw new HttpError(403, "Open this website directly and try again.");
-	if (path === "/api/products" && request.method === "GET")
+	if (path === "/api/garage/products" && request.method === "GET")
 		return json({
 			products: (
 				await env.db.query(
@@ -89,9 +89,9 @@ async function handle(request: Request, env: GarageEnv): Promise<Response> {
 			).rows,
 			demo: Boolean(env.demo),
 		});
-	if (path === "/api/session" && request.method === "GET")
+	if (path === "/api/garage/session" && request.method === "GET")
 		return json({ authenticated: Boolean(await session(request, env)) });
-	if (path === "/api/login" && request.method === "POST") {
+	if (path === "/api/garage/login" && request.method === "POST") {
 		if (!env.passwordHash) throw new HttpError(503, "Admin login is not configured yet.");
 		if (url.protocol !== "https:" && !["localhost", "127.0.0.1"].includes(url.hostname))
 			throw new HttpError(403, "Use the HTTPS address to sign in.");
@@ -110,12 +110,12 @@ async function handle(request: Request, env: GarageEnv): Promise<Response> {
 		]);
 		return json({ ok: true }, 200, { "Set-Cookie": sessionCookie(token, url) });
 	}
-	if (path === "/api/logout" && request.method === "POST") {
+	if (path === "/api/garage/logout" && request.method === "POST") {
 		const hash = await session(request, env);
 		if (hash) await env.db.query("DELETE FROM garage.sessions WHERE token_hash = $1", [hash]);
 		return json({ ok: true }, 200, { "Set-Cookie": sessionCookie("", url, 0) });
 	}
-	if (path === "/api/requests" && request.method === "POST") {
+	if (path === "/api/garage/requests" && request.method === "POST") {
 		const input = requestInput(await body(request));
 		await rateLimit(request, env, "requests", 6, 3600);
 		// Availability and price snapshots are selected in one atomic statement.
@@ -144,18 +144,18 @@ async function handle(request: Request, env: GarageEnv): Promise<Response> {
 			);
 		return json({ ok: true, id: input.id }, 201);
 	}
-	if (path.startsWith("/api/admin/")) {
+	if (path.startsWith("/api/garage/admin/")) {
 		if (!(await session(request, env)))
 			throw new HttpError(401, "Your session has ended. Sign in again.");
-		if (path === "/api/admin/products" && request.method === "GET")
+		if (path === "/api/garage/admin/products" && request.method === "GET")
 			return json({
 				products: (
 					await env.db.query(`SELECT ${columns} FROM garage.products ORDER BY created_at DESC, id`)
 				).rows,
 			});
-		const productMatch = path.match(/^\/api\/admin\/products\/([a-f0-9-]{36})$/);
+		const productMatch = path.match(/^\/api\/garage\/admin\/products\/([a-f0-9-]{36})$/);
 		if (
-			(path === "/api/admin/products" && request.method === "POST") ||
+			(path === "/api/garage/admin/products" && request.method === "POST") ||
 			(productMatch && request.method === "PUT")
 		) {
 			const p = productInput(await body(request));
@@ -191,7 +191,7 @@ async function handle(request: Request, env: GarageEnv): Promise<Response> {
 				throw new HttpError(404, "This listing no longer exists. Reload the page.");
 			return json({ id }, productMatch ? 200 : 201);
 		}
-		if (path === "/api/admin/photos" && request.method === "POST") {
+		if (path === "/api/garage/admin/photos" && request.method === "POST") {
 			const bytes = await limitedBody(request, 4 * 1024 * 1024);
 			const kind =
 				bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
@@ -207,7 +207,7 @@ async function handle(request: Request, env: GarageEnv): Promise<Response> {
 			await env.photos.put(key, bytes, `image/${kind === "jpg" ? "jpeg" : kind}`);
 			return json({ key }, 201);
 		}
-		if (path === "/api/admin/requests" && request.method === "GET")
+		if (path === "/api/garage/admin/requests" && request.method === "GET")
 			return json({
 				requests: (
 					await env.db.query(
@@ -215,7 +215,7 @@ async function handle(request: Request, env: GarageEnv): Promise<Response> {
 					)
 				).rows,
 			});
-		const requestMatch = path.match(/^\/api\/admin\/requests\/([a-f0-9-]{36})$/);
+		const requestMatch = path.match(/^\/api\/garage\/admin\/requests\/([a-f0-9-]{36})$/);
 		if (requestMatch && request.method === "PATCH") {
 			const { status } = await body(request);
 			if (!["new", "contacted", "closed"].includes(String(status)))
@@ -229,7 +229,7 @@ async function handle(request: Request, env: GarageEnv): Promise<Response> {
 			return json({ ok: true });
 		}
 	}
-	const imageMatch = path.match(/^\/api\/images\/([a-f0-9-]{36}\.(?:jpg|png|webp))$/);
+	const imageMatch = path.match(/^\/api\/garage\/images\/([a-f0-9-]{36}\.(?:jpg|png|webp))$/);
 	if (imageMatch && ["GET", "HEAD"].includes(request.method)) {
 		const response = await env.photos.get(imageMatch[1]);
 		if (!response) throw new HttpError(404, "Photo not found.");

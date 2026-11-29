@@ -2,8 +2,10 @@ import { readFileSync, writeFileSync } from "node:fs";
 import markdoc from "@astrojs/markdoc";
 import react from "@astrojs/react";
 import sitemap from "@astrojs/sitemap";
+import vercel from "@astrojs/vercel";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, fontProviders } from "astro/config";
+import { garageDevIntegration } from "./src/dev/garage/integration.mjs";
 import { healthDataPlugin, healthDevIntegration } from "./src/dev/health/healthDevIntegration.mjs";
 
 const sidequestsPageUrl = new URL("./src/pages/sidequests.astro", import.meta.url);
@@ -95,7 +97,14 @@ const sidequestsPositionerPlugin = () => ({
 
 export default defineConfig({
 	site: "https://shrey.fyi",
-	integrations: [react(), markdoc(), sitemap(), healthDevIntegration()],
+	integrations: [
+		react(),
+		markdoc(),
+		sitemap({ filter: (page) => !/\/garage\/admin\/?$/.test(page) }),
+		healthDevIntegration(),
+		garageDevIntegration(),
+	],
+	adapter: vercel(),
 	fonts: [
 		{
 			provider: fontProviders.local(),

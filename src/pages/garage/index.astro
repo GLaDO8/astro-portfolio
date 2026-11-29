@@ -1,0 +1,13 @@
+---
+import Marketplace from "@/features/garage/components/Marketplace";
+import "@/features/garage/style.css";
+import Page from "@/layouts/Page.astro";
+---
+
+<Page title="Garage — Shreyas" description="Things from my garage in Bangalore looking for a new home.">
+    <div class="garage col-span-full font-sans text-primary">
+        <Marketplace client:only="react">
+            <p slot="fallback">Loading the garage…</p>
+        </Marketplace>
+    </div>
+</Page>

@@ -32,5 +32,5 @@ export async function verifyPassword(password: string, encoded: string) {
 }
 
 export function sessionCookie(token: string, url: URL, maxAge = 43200) {
-	return `garage_session=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${maxAge}${url.protocol === "https:" ? "; Secure" : ""}`;
+	return `garage_session=${token}; HttpOnly; SameSite=Strict; Path=/api/garage; Max-Age=${maxAge}${url.protocol === "https:" ? "; Secure" : ""}`;
 }

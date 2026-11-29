@@ -12,3 +12,6 @@ dist/
 .openlogs/
 .DS_Store
 health-data
+
+/.local-data/
+/.vercel/

@@ -1,16 +1,15 @@
 import { cn } from "cn";
 import type { FormEvent } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, money, readBox } from "./lib";
-import { QueryLink, useQuery } from "./navigation";
-import type { BoxItem, Product } from "./types";
+import { api, money, readBox } from "../lib";
+import { QueryLink, useQuery } from "../navigation";
+import type { BoxItem, Product } from "../types";
 import { Arrow, BoxIcon, ErrorMessage, Modal, Photo } from "./ui";
 
 export default function Marketplace() {
 	const [products, setProducts] = useState<Product[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState("");
-	const [demo, setDemo] = useState(false);
 	const [box, setBox] = useState<BoxItem[]>(readBox);
 	const [notice, setNotice] = useState("");
 	const { params, navigate } = useQuery();
@@ -30,9 +29,8 @@ export default function Marketplace() {
 		setError("");
 		setLoading(true);
 		try {
-			const result = await api<{ products: Product[]; demo: boolean }>("/api/products");
+			const result = await api<{ products: Product[] }>("/api/garage/products");
 			setProducts(result.products);
-			setDemo(result.demo);
 		} catch (e) {
 			setError(e instanceof Error ? e.message : "Could not load the garage. Try again.");
 		} finally {
@@ -55,7 +53,7 @@ export default function Marketplace() {
 			if (value === null) next.delete(key);
 			else next.set(key, value);
 		}
-		return next.size ? `/?${next}` : "/";
+		return next.size ? `/garage?${next}` : "/garage";
 	};
 	const categoryHref = (category?: string) => {
 		const next = new URLSearchParams(params);
@@ -66,7 +64,7 @@ export default function Marketplace() {
 				: [...active, category]
 			: [];
 		for (const value of values) next.append("category", value);
-		return next.size ? `/?${next}` : "/";
+		return next.size ? `/garage?${next}` : "/garage";
 	};
 	const add = (p: Product) => {
 		if (box.some((v) => v.id === p.id)) return;
@@ -77,20 +75,18 @@ export default function Marketplace() {
 		setBox((items) => [...items, { id: p.id, title: p.title }]);
 		setNotice(`${p.title} added to your box.`);
 	};
-	const remove = (id: string) => setBox((items) => items.filter((p) => p.id !== id));
+	const remove = (id: string) => {
+		const item = box.find((p) => p.id === id);
+		setBox((items) => items.filter((p) => p.id !== id));
+		if (item) setNotice(`${item.title} removed from your box.`);
+	};
 	const close = () => navigate(href({ item: null, box: null }));
 
 	return (
 		<>
-			{demo ? (
-				<div className="preview-note">Local preview · Sample listings, not real inventory</div>
-			) : null}
-			<header className="site-header shell">
-				<a href="/" className="wordmark" aria-label="Garage home">
+			<header className="site-header shell justify-between">
+				<a href="/garage" className="wordmark" aria-label="Garage home">
 					garage<span className="wordmark-dot">.</span>
-				</a>
-				<a className="byline" href="https://shrey.fyi">
-					a little corner of shrey.fyi <span aria-hidden="true">↗</span>
 				</a>
 				<QueryLink
 					navigate={navigate}
@@ -102,30 +98,14 @@ export default function Marketplace() {
 					<span className="box-count">{box.length}</span>
 				</QueryLink>
 			</header>
-			<main id="main-content" className="shell marketplace">
-				<section className="intro">
-					<div>
-						<p className="eyebrow">
-							<span className="location-dot" /> Shreyas’s garage · Bangalore
-						</p>
-						<h1>
-							Good things,
-							<br />
-							ready for a new home.
-						</h1>
-					</div>
-					<div className="intro-note">
-						<p>
-							A few things I no longer need. <br />
-							Some for sale. Some to give away. <br />
-							All with a little life left in them.
-						</p>
-						<p className="small text-secondary">
-							Find something you like? Add it to your box
-							<br className="desktop-break" /> and send me a request. We’ll take it from there.
-						</p>
-					</div>
-				</section>
+			<div className="shell marketplace">
+				<div className="intro">
+					<h1>
+						Good things,
+						<br />
+						ready for a new home.
+					</h1>
+				</div>
 				<nav aria-label="Product categories" className="category-nav">
 					<QueryLink
 						navigate={navigate}
@@ -147,14 +127,6 @@ export default function Marketplace() {
 						</QueryLink>
 					))}
 				</nav>
-				<div className="catalog-caption">
-					<p>
-						{loading
-							? "Opening the garage…"
-							: `${filtered.length} ${filtered.length === 1 ? "thing" : "things"} looking for a new home`}
-					</p>
-					<p>Good finds. Less waste.</p>
-				</div>
 				{error ? (
 					<div className="empty-state">
 						<ErrorMessage message={error} />
@@ -206,10 +178,10 @@ export default function Marketplace() {
 									<button
 										type="button"
 										className={cn("add-button", added && "added")}
-										onClick={() => (added ? navigate(href({ box: "open", item: null })) : add(p))}
+										onClick={() => (added ? remove(p.id) : add(p))}
 									>
-										<span aria-hidden="true">{added ? "✓" : "+"}</span>
-										{added ? "In your box" : "Add to box"}
+										<span aria-hidden="true">{added ? "−" : "+"}</span>
+										{added ? "Remove from box" : "Add to box"}
 									</button>
 								</article>
 							);
@@ -220,40 +192,12 @@ export default function Marketplace() {
 						<BoxIcon className="size-10" />
 						<h2>A little space for what’s next.</h2>
 						<p>The garage is empty for now. Check back for the next clear-out.</p>
-						<a className="text-link" href="https://shrey.fyi">
+						<a className="text-link" href="/">
 							Visit shrey.fyi <Arrow />
 						</a>
 					</div>
 				)}
-				<section className="how-it-works">
-					<p className="eyebrow">Nothing complicated.</p>
-					<div>
-						<p>
-							<span>01</span> Find your things.
-						</p>
-						<p>
-							<span>02</span> Put a box together.
-						</p>
-						<p>
-							<span>03</span> Send me a request.
-						</p>
-					</div>
-					<p className="small text-secondary">
-						No checkout. No payment here.
-						<br />
-						I’ll get in touch to confirm availability and work out the handover.
-					</p>
-				</section>
-			</main>
-			<footer className="site-footer shell">
-				<p>A little less clutter. A little more use.</p>
-				<div>
-					<a href="https://shrey.fyi">
-						Made personal, by Shreyas <span aria-hidden="true">↗</span>
-					</a>
-					<a href="/admin">Admin</a>
-				</div>
-			</footer>
+			</div>
 			<p className="sr-only" role="status" aria-live="polite">
 				{notice}
 			</p>
@@ -363,7 +307,7 @@ function RequestBox({
 		setSending(true);
 		setError("");
 		try {
-			const result = await api<{ id: string }>("/api/requests", {
+			const result = await api<{ id: string }>("/api/garage/requests", {
 				method: "POST",
 				body: JSON.stringify({
 					id: requestId.current,
