@@ -105,7 +105,6 @@ export default function SnapsGallery({ snaps, priorityCount = 0 }: SnapsGalleryP
 			ref={galleryRef}
 			className="flex h-full min-h-0 w-full items-center gap-x-10 overflow-x-scroll overflow-y-hidden overscroll-x-contain px-5 py-6 sm:gap-x-14 sm:px-8 md:gap-x-20 md:px-16 lg:gap-x-24 lg:px-24 [@media(max-height:860px)]:pt-3 [@media(max-height:860px)]:pb-9 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
 			data-snaps-grid=""
-			data-lenis-prevent=""
 			initial={false}
 		>
 			{snaps.map((item, itemIndex) => {

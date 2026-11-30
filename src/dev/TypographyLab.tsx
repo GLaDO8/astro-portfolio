@@ -93,7 +93,6 @@ export default function TypographyLab() {
 	return (
 		<aside
 			aria-label="Typography playground"
-			data-lenis-prevent
 			className="fixed top-20 right-4 z-50 max-h-[75dvh] w-80 max-w-[calc(100vw-2rem)] overflow-auto rounded-xl border border-zinc-200 bg-white p-3 text-xs font-normal text-zinc-600 shadow-lg"
 			style={{ fontFamily: "system-ui, sans-serif" }}
 		>

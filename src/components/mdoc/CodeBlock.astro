@@ -26,7 +26,6 @@ if (maxHeight && !maxHeightClass) {
         "codeblock not-prose relative bg-zinc-50 border border-primary-neutral/10 rounded-sm overflow-hidden font-mono text-base leading-relaxed font-medium",
         maxHeightClass,
     )}
-    data-lenis-prevent={maxHeight ? "" : undefined}
     data-codeblock
 >
     <CodeBlockCopyButton code={trimmed} client:load />

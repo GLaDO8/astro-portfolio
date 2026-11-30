@@ -6,7 +6,7 @@ Prefer simple, focused implementations appropriate for a personal site.
 ## Stack and navigation
 
 Astro (static), React, Tailwind CSS v4 (Vite plugin), Markdoc, Motion,
-Biome, TypeScript, and Lenis. See `package.json` and `pnpm-lock.yaml`
+Biome, and TypeScript. See `package.json` and `pnpm-lock.yaml`
 for dependency versions.
 
 - `src/layouts/Document.astro` — shared document/app shell, global setup,

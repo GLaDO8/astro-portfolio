@@ -3,7 +3,7 @@
 This is the source for `shrey.fyi`, my static personal website.
 
 ## Tech Stack
-I am using a simple stack with **Astro and React** for content collections and interactive islands, **tailwind and motion** for styling and animations, **markdoc** for content authoring, and **Lenis** for smooth scrolling.
+I am using a simple stack with **Astro and React** for content collections and interactive islands, **tailwind and motion** for styling and animations, and **markdoc** for content authoring.
 
 ## Project Structure
 

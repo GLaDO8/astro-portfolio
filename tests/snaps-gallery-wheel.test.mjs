@@ -14,5 +14,4 @@ test("snaps gallery only traps wheel scroll while horizontal movement is possibl
 	assert.match(snapsGallery, /scrollWidth - element\.clientWidth/);
 	assert.match(snapsGallery, /maxScrollLeft - scrollEdgeTolerance/);
 	assert.match(snapsGallery, /element\.scrollLeft > scrollEdgeTolerance/);
-	assert.match(snapsGallery, /data-lenis-prevent=""/);
 });
