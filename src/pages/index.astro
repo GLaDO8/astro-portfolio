@@ -1,7 +1,6 @@
 ---
 import HeroSection from "@/components/HeroSection";
 import HomeWidgetStrip from "@/components/widgets/HomeWidgetStrip.astro";
-import HeroGoogleFontSwapWidget from "@/dev/HeroGoogleFontSwapWidget";
 import Page from "@/layouts/Page.astro";
 import { getPublications } from "@/lib/publications";
 import { getSongData } from "@/lib/widgetConfig";
@@ -16,7 +15,6 @@ const studies = publications
 	.filter((study) => study.kind === "case-study" && homeStudyOrder.includes(study.id))
 	.sort((a, b) => homeStudyOrder.indexOf(a.id) - homeStudyOrder.indexOf(b.id));
 const writings = publications.filter((item) => item.kind === "writing");
-const enableHeroFontSwap = import.meta.env.DEV;
 const homeDescriptionLinkClass =
 	"font-semibold underline decoration-2 decoration-dotted underline-offset-3 transition-opacity hover:opacity-75";
 const workReleaseYears = {
@@ -60,7 +58,6 @@ const jsonLd = {
 
     <div class:list={[homeTextColumn, "flex min-w-0 flex-col items-center gap-9"]}>
         <HeroSection client:visible />
-        {enableHeroFontSwap && <HeroGoogleFontSwapWidget client:load />}
 
         <div
             class="text-pretty font-sans text-lg leading-[1.7] font-medium tracking-[-0.02em] text-primary md:text-xl md:px-24 pt-8"

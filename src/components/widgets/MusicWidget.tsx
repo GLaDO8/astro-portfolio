@@ -597,6 +597,11 @@ export default function MusicWidget({ songData }: Props) {
 
 					{/*sleeve*/}
 					<div className="absolute left-0 top-1 h-[6.8rem] w-[6.8rem] -rotate-3 isolate z-30">
+						{/* Start beneath the sleeve's masked edge to avoid a gap on the record. */}
+						<div
+							aria-hidden="true"
+							className="pointer-events-none absolute top-[10%] right-[4%] bottom-[13%] w-3 translate-x-full bg-linear-to-r from-black/35 via-black/15 via-40% to-transparent mask-y-from-85% mask-y-to-100%"
+						/>
 						<div className="absolute inset-0 z-0 mask-[url(/sleeve.webp)] mask-center mask-no-repeat mask-size-[100%_100%] brightness-110 contrast-110">
 							<img
 								src={albumArt}
@@ -659,7 +664,7 @@ export default function MusicWidget({ songData }: Props) {
 
 				<span
 					className={cn(
-						"pointer-events-none absolute -top-5 left-1/2 z-50 ml-3 -translate-x-1/2 rotate-7 whitespace-nowrap px-4.5 py-3.5 font-sans text-xs/5 font-medium tracking-tight text-[#2147a5] drop-shadow-[0_5px_5px_rgb(22_38_85/0.22)]",
+						"pointer-events-none absolute -top-4 left-1/2 z-50 -ml-3 -translate-x-1/2 rotate-7 whitespace-nowrap px-4 py-2 text-sm/5 font-medium tracking-tight text-white drop-shadow-[0_4px_5px_rgb(22_38_85/0.18)]",
 						"transition-[scale] duration-300 ease-[cubic-bezier(.2,.85,.3,1.18)] group-hover/music:scale-0 group-hover/music:duration-150 group-hover/music:ease-in motion-reduce:transition-none",
 						isRecordVisible && "motion-safe:animate-[music-widget-float_4s_ease-in-out_infinite]",
 					)}
@@ -667,10 +672,10 @@ export default function MusicWidget({ songData }: Props) {
 					<img
 						src={messageBubble}
 						alt=""
-						className="absolute inset-x-0 top-0 -z-10 h-14 w-full"
+						className="absolute inset-x-0 top-0 -z-10 h-10 w-full"
 						draggable={false}
 					/>
-					Currently obsessed with
+					Current obsession!
 				</span>
 			</div>
 

@@ -144,17 +144,6 @@ function matchingTests(files) {
 		hasAny(
 			files,
 			(file) =>
-				file.startsWith("src/dev/heroGoogleFontSwap") ||
-				file === "src/dev/HeroGoogleFontSwapWidget.tsx",
-		)
-	) {
-		tests.add("tests/hero-google-font-swap.test.mjs");
-	}
-
-	if (
-		hasAny(
-			files,
-			(file) =>
 				file === "src/dev/devOverlayStyles.js" ||
 				file === "src/dev/DevToolbars.tsx" ||
 				file === "tests/dev-overlay-styles.test.mjs",
