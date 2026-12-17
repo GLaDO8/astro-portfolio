@@ -7,7 +7,6 @@ interface Props {
 	bodyClass?: string;
 	class?: string;
 	navBlurBackground?: string;
-	showFooter?: boolean;
 	seo?: {
 		ogType?: "website" | "article";
 		ogImage?: string;
@@ -20,15 +19,7 @@ interface Props {
 	};
 }
 
-const {
-	title,
-	description,
-	bodyClass,
-	class: className,
-	navBlurBackground,
-	showFooter,
-	seo,
-} = Astro.props;
+const { title, description, bodyClass, class: className, navBlurBackground, seo } = Astro.props;
 const mainClass = ["px-0 min-h-0 overflow-hidden pb-0", className].filter(Boolean).join(" ");
 ---
 
@@ -39,7 +30,6 @@ const mainClass = ["px-0 min-h-0 overflow-hidden pb-0", className].filter(Boolea
     mainClass={mainClass}
     navBlurBackground={navBlurBackground}
     constrainShell={false}
-    showFooter={showFooter}
     seo={seo}
 >
     <slot />

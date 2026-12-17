@@ -1,7 +1,6 @@
 ---
 import { Font } from "astro:assets";
 import { ClientRouter } from "astro:transitions";
-import Footer from "@/components/Footer.astro";
 import GlobalSoundProvider from "@/components/GlobalSoundProvider";
 import Navbar from "@/components/Navbar.astro";
 import SEO from "@/components/SEO.astro";
@@ -20,7 +19,6 @@ interface Props {
 	navBlurBackground?: string;
 	constrainShell?: boolean;
 	showNavigation?: boolean;
-	showFooter?: boolean;
 	preloadCodeFont?: boolean;
 	seo?: {
 		ogType?: "website" | "article";
@@ -43,7 +41,6 @@ const {
 	navBlurBackground,
 	constrainShell = true,
 	showNavigation = Astro.url.pathname !== "/",
-	showFooter = true,
 	preloadCodeFont = false,
 	seo = {},
 } = Astro.props;
@@ -111,7 +108,6 @@ const isDev = import.meta.env.DEV;
                 </main>
             </div>
         </div>
-        {showFooter && <Footer />}
         {isDev && <DevToolbars client:only="react" />}
 
         <script>
