@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 
 import type { SongData } from "@/lib/widgetConfig";
+import messageBubble from "../../assets/widgets/music-bubble.svg?url";
 import pauseIconSvg from "../../assets/widgets/pause.svg?raw";
 import playIconSvg from "../../assets/widgets/play.svg?raw";
 
@@ -465,7 +466,7 @@ export default function MusicWidget({ songData }: Props) {
 
 	return (
 		<motion.div
-			className="relative h-48 w-48 shrink-0 origin-center"
+			className="group/music relative h-48 w-48 shrink-0 origin-center"
 			whileHover={shouldReduceMotion ? undefined : { rotate: -6, scale: 1.1 }}
 			transition={{ type: "spring", visualDuration: 0.22, bounce: 0.35 }}
 		>
@@ -477,6 +478,10 @@ export default function MusicWidget({ songData }: Props) {
 			) : null}
 
 			<style>{`
+				@keyframes music-widget-float {
+					50% { transform: translate(1px, -3px); }
+				}
+
 				@keyframes music-widget-vinyl-spin {
 					from {
 						transform: rotate(var(--record-spin-offset, 0deg));
@@ -536,7 +541,7 @@ export default function MusicWidget({ songData }: Props) {
 						<div
 							ref={recordSurfaceRef}
 							className={cn(
-								"absolute inset-0 cursor-grab rounded-full active:cursor-grabbing [clip-path:circle(50%)] touch-action-none",
+								"absolute inset-0 cursor-grab select-none rounded-full active:cursor-grabbing [clip-path:circle(50%)] touch-action-none",
 								"[--record-spin-offset:0deg]",
 								shouldSpinRecord && "music-widget-vinyl-spin",
 							)}
@@ -550,6 +555,12 @@ export default function MusicWidget({ songData }: Props) {
 								src={songData.vinylSrc ?? "/record content.webp"}
 								alt=""
 								className="h-full w-full"
+								draggable={false}
+							/>
+							<img
+								src="/vinyl-wear.webp"
+								alt=""
+								className="pointer-events-none absolute inset-0 size-full opacity-20"
 								draggable={false}
 							/>
 							<svg
@@ -646,9 +657,21 @@ export default function MusicWidget({ songData }: Props) {
 					</div>
 				</motion.div>
 
-				<div className="absolute -top-8 right-4 rotate-8 scale-115">
-					<img src="/music-string.svg" alt="" />
-				</div>
+				<span
+					className={cn(
+						"pointer-events-none absolute -top-5 left-1/2 z-50 ml-3 -translate-x-1/2 rotate-7 whitespace-nowrap px-4.5 py-3.5 font-sans text-xs/5 font-medium tracking-tight text-[#2147a5] drop-shadow-[0_5px_5px_rgb(22_38_85/0.22)]",
+						"transition-[scale] duration-300 ease-[cubic-bezier(.2,.85,.3,1.18)] group-hover/music:scale-0 group-hover/music:duration-150 group-hover/music:ease-in motion-reduce:transition-none",
+						isRecordVisible && "motion-safe:animate-[music-widget-float_4s_ease-in-out_infinite]",
+					)}
+				>
+					<img
+						src={messageBubble}
+						alt=""
+						className="absolute inset-x-0 top-0 -z-10 h-14 w-full"
+						draggable={false}
+					/>
+					Currently obsessed with
+				</span>
 			</div>
 
 			{metadataLabel ? (

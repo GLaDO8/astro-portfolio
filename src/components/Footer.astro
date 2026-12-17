@@ -1,0 +1,40 @@
+<footer>
+    <footer-squiggle class="relative block aspect-[740/240] w-full" aria-hidden="true">
+        <svg viewBox="0 0 740 240" class="absolute inset-0 size-full" fill="none">
+            <defs>
+                <linearGradient id="squiggle-colors">
+                    <stop stop-color="#0054ce" />
+                    <stop offset=".4" stop-color="#f48aba" />
+                    <stop offset=".7" stop-color="#f00030" />
+                    <stop offset="1" stop-color="#f9b900" />
+                </linearGradient>
+            </defs>
+            <path
+                d="M-28 184
+                   C120 202 226 164 292 117
+                   C356 71 329 17 268 40
+                   C187 71 182 201 310 201
+                   C432 201 509 61 645 61
+                   C697 61 734 82 768 120"
+                stroke="url(#squiggle-colors)" stroke-width="32"
+            />
+        </svg>
+        <canvas class="absolute inset-0 size-full"></canvas>
+    </footer-squiggle>
+</footer>
+
+<script>
+    import { mountSquiggle } from "./footerSquiggle";
+
+    customElements.define("footer-squiggle", class extends HTMLElement {
+        cleanup?: () => void;
+
+        connectedCallback() {
+            this.cleanup = mountSquiggle(this);
+        }
+
+        disconnectedCallback() {
+            this.cleanup?.();
+        }
+    });
+</script>

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 166 56" preserveAspectRatio="none">
+  <defs>
+    <path id="cloud" d="M12 36
+      C-3 34 -2 15 10 14
+      C11 5 23 2 31 8
+      C37 1 50 0 58 6
+      C67 -2 84 -1 91 7
+      C98 2 108 3 114 8
+      C123 0 138 3 142 11
+      C151 7 161 13 159 21
+      C171 28 163 41 152 39
+      C147 47 135 47 128 43
+      C120 51 105 49 99 43
+      C92 48 81 48 75 44
+      C65 52 49 49 45 43
+      C40 46 35 46 31 44
+      C26 48 23 53 14 55
+      C12.5 55.3 12.1 54.3 13 53
+      C17 47 17 43 12 36Z"/>
+    <clipPath id="edge"><use href="#cloud"/></clipPath>
+    <filter id="soft" x="-15%" y="-35%" width="130%" height="170%">
+      <feGaussianBlur stdDeviation="3"/>
+    </filter>
+    <filter id="rim" x="-15%" y="-35%" width="130%" height="170%">
+      <feGaussianBlur stdDeviation="1"/>
+    </filter>
+  </defs>
+  <use href="#cloud" fill="white"/>
+  <g clip-path="url(#edge)" fill="none" stroke="#5574eb">
+    <use href="#cloud" stroke-width="6" opacity=".48" filter="url(#soft)"/>
+    <use href="#cloud" transform="translate(0 -2)" stroke-width="4" opacity=".48" filter="url(#soft)"/>
+    <use href="#cloud" stroke-width="1.5" opacity=".65" filter="url(#rim)"/>
+    <path d="M31 8Q28 10 27 14M58 6Q55 8 54 11M91 7Q94 10 94 13M142 11Q144 14 143 17M159 21Q156 19 153 19M45 43Q44 41 43 39M128 43Q130 41 130 39"
+      stroke-width="2" opacity=".38" filter="url(#rim)"/>
+  </g>
+</svg>
