@@ -1,10 +1,8 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import AgentationToolbar from "@/dev/AgentationToolbar";
 import DevMeasurer from "@/dev/DevMeasurer";
 import { devOverlayStylePreserver } from "@/dev/devOverlayStyles.js";
 import SidequestsPositioner from "@/dev/SidequestsPositioner";
-
-const TypographyLab = lazy(() => import("@/dev/TypographyLab"));
 
 type AstroBeforeSwapEvent = Event & {
 	newDocument?: Document;
@@ -57,9 +55,6 @@ export default function DevToolbars() {
 
 	return (
 		<>
-			<Suspense fallback={null}>
-				<TypographyLab key={`typography:${routeKey}`} />
-			</Suspense>
 			<DevMeasurer key={`measurer:${routeKey}`} />
 			<AgentationToolbar key={`agentation:${routeKey}`} />
 			<SidequestsPositioner key={`sidequests-positioner:${routeKey}`} />

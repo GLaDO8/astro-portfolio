@@ -55,6 +55,6 @@
 
 /* Map Tailwind font utilities directly to Astro font variables. */
 @theme inline {
-	--font-sans: var(--font-preview, var(--font-commissioner));
+	--font-sans: var(--font-commissioner);
 	--font-mono: var(--font-recursive);
 }
