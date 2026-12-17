@@ -10,15 +10,30 @@
 	}
 }
 
-/*@theme is for custom design tokens that generate utilities*/
+/* Design tokens for Tailwind utilities */
 @theme {
-	/* Colors */
-	--color-beige: #f4f5f0; /* background */
-	--color-primary: #2a231d; /* text primary */
-	--color-secondary: #7a715f; /* text secondary */
+	/* Warm primitives */
+	--color-warm-50: oklch(96.8% 0.00669 115.71);
+	--color-warm-100: oklch(92% 0.015 90);
+	--color-warm-200: oklch(86.804% 0.02602 78.9);
+	--color-warm-300: oklch(77% 0.028 81);
+	--color-warm-400: oklch(66% 0.029 83);
+	--color-warm-500: oklch(55.166% 0.0291 84.55);
+	--color-warm-600: oklch(47% 0.026 79);
+	--color-warm-700: oklch(39% 0.022 73);
+	--color-warm-800: oklch(32% 0.018 67);
+	--color-warm-900: oklch(26.205% 0.01522 62.69);
+	--color-warm-950: oklch(18% 0.01 60);
+
+	/* Semantic colors */
+	--color-beige: var(--color-warm-50); /* background */
+	--color-primary: var(--color-warm-900); /* text primary */
+	--color-secondary: var(--color-warm-500); /* text secondary */
+	--color-tertiary: var(--color-warm-200); /* subtle divider */
 	--color-primary-neutral: #202427; /* text primary on white */
 	--color-secondary-neutral: #687078; /* text secondary on white */
-	--color-tertiary: #ddd2c1; /* subtle divider */
+
+	/* Health charts */
 	--color-health-warm: #c85f3f;
 	--color-health-gold: #a47a25;
 	--color-health-blue: #5b728f;
@@ -38,9 +53,7 @@
 	--text-hero-mobile: 1.375rem;
 }
 
-/*@theme inline says tailwind to inline the css variable directly, used for when values are another set of css variables*/
-
-/* @theme inline is great for mapping Tailwind font tokens to Astro font variables. */
+/* Map Tailwind font utilities directly to Astro font variables. */
 @theme inline {
 	--font-sans: var(--font-preview, var(--font-commissioner));
 	--font-mono: var(--font-recursive);
