@@ -1,17 +1,18 @@
 ---
 import { Image } from "astro:assets";
-import { getCollection, render } from "astro:content";
+import { render } from "astro:content";
 import ArticleProse from "@/components/mdoc/ArticleProse.astro";
 import Page from "@/layouts/Page.astro";
 import { getImageAsset } from "@/lib/imageAssets";
 import { hasCodeFence } from "@/lib/markdocContent";
+import { getPublications } from "@/lib/publications";
 
 const themeStyles: Record<string, string> = {
 	"hot-text": "prose-h2:text-base md:prose-h2:text-base prose-h2:text-[#DA0288] prose-h2:uppercase",
 };
 
 export async function getStaticPaths() {
-	const studies = await getCollection("caseStudies");
+	const studies = await getPublications("case-study");
 	return studies.map((study) => ({
 		params: { slug: study.id },
 		props: { study },

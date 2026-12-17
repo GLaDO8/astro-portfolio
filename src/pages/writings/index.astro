@@ -1,10 +1,8 @@
 ---
-import { getCollection } from "astro:content";
 import Page from "@/layouts/Page.astro";
+import { getPublications } from "@/lib/publications";
 
-const writings = (await getCollection("notes", ({ data }) => !data.draft)).sort(
-	(a, b) => b.data.date.getTime() - a.data.date.getTime(),
-);
+const writings = await getPublications("writing");
 
 const jsonLd = {
 	"@context": "https://schema.org",
@@ -37,7 +35,7 @@ const jsonLd = {
 			{
 				writings.map((writing) => (
 					<article class="last:pb-0 flex flex-col">
-						<a href={`/writings/${writing.id}`} class="group block no-underline">
+						<a href={writing.href} class="group block no-underline">
 							<h3 class="font-sans text-lg leading-[1.15] font-medium tracking-[-0.03em] text-primary hover:opacity-80 md:text-xl">
 								{writing.data.title}
 							</h3>

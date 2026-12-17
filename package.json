@@ -58,7 +58,7 @@
 		"@vercel/speed-insights": "^2.0.0",
 		"@web-kits/audio": "^0.1.0",
 		"agentation": "^3.0.2",
-		"astro": "7.3.3",
+		"astro": "7.5.2",
 		"cn": "^0.2.6",
 		"d3": "^7.9.0",
 		"lottie-web": "^5.13.0",

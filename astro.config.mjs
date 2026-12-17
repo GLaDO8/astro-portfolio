@@ -97,6 +97,7 @@ const sidequestsPositionerPlugin = () => ({
 
 export default defineConfig({
 	site: "https://shrey.fyi",
+	experimental: { collectionMetadata: true },
 	integrations: [
 		react(),
 		markdoc(),

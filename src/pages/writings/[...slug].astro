@@ -1,11 +1,12 @@
 ---
-import { getCollection, render } from "astro:content";
+import { render } from "astro:content";
 import ArticleProse from "@/components/mdoc/ArticleProse.astro";
 import Page from "@/layouts/Page.astro";
 import { hasCodeFence } from "@/lib/markdocContent";
+import { getPublications } from "@/lib/publications";
 
 export async function getStaticPaths() {
-	const writings = await getCollection("notes", ({ data }) => !data.draft);
+	const writings = await getPublications("writing");
 	return writings.map((writing) => ({
 		params: { slug: writing.id },
 		props: { writing },
