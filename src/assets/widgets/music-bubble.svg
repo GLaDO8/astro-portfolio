@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 147 42" preserveAspectRatio="none">
   <defs>
     <linearGradient id="blue" x2="0" y2="1">
-      <stop stop-color="#0875e8"/>
-      <stop offset="1" stop-color="#0066d6"/>
+      <stop stop-color="#50a1f3"/>
+      <stop offset="1" stop-color="#207ce3"/>
     </linearGradient>
   </defs>
   <path fill="url(#blue)" d="M18 0H129a18 18 0 0 1 0 36H20.5
