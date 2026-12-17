@@ -1,4 +1,6 @@
 ---
+import { getImage } from "astro:assets";
+import type { ImageMetadata } from "astro";
 import type { SongData } from "@/lib/widgetConfig";
 import MusicWidget from "./MusicWidget";
 import PhotoFrameWidget from "./PhotoFrameWidget";
@@ -10,6 +12,22 @@ interface Props {
 }
 
 const { songData } = Astro.props;
+const snaps = import.meta.glob<ImageMetadata>("/src/assets/snaps/*.webp", {
+	eager: true,
+	import: "default",
+});
+const gallery = await Promise.all(
+	Object.values(snaps).map(async (src) => {
+		const thumbnail = await getImage({
+			src,
+			width: 240,
+			height: 240,
+			fit: "cover",
+			format: "webp",
+		});
+		return thumbnail.src;
+	}),
+);
 ---
 
 <section
@@ -62,7 +80,7 @@ const { songData } = Astro.props;
                 tabindex="-1"
             >
                 <div data-home-widget>
-                    <SnapsWidget client:visible />
+                    <SnapsWidget gallery={gallery} client:visible />
                 </div>
             </a>
             <div class="ml-10 rotate-[9deg] md:ml-0">
@@ -91,7 +109,7 @@ const { songData } = Astro.props;
                 aria-label="Open photo roll"
             >
                 <div data-home-widget>
-                    <SnapsWidget client:visible />
+                    <SnapsWidget gallery={gallery} client:visible />
                 </div>
             </a>
             <div
@@ -132,7 +150,7 @@ const { songData } = Astro.props;
                 tabindex="-1"
             >
                 <div data-home-widget>
-                    <SnapsWidget client:visible />
+                    <SnapsWidget gallery={gallery} client:visible />
                 </div>
             </a>
         </div>
