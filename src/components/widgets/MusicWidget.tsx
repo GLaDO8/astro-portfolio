@@ -478,8 +478,24 @@ export default function MusicWidget({ songData }: Props) {
 			) : null}
 
 			<style>{`
+				@keyframes music-widget-drift {
+					23% { transform: translateX(-3px); }
+					59% { transform: translateX(3px); }
+					82% { transform: translateX(-1px); }
+				}
+
 				@keyframes music-widget-float {
-					50% { transform: translate(1px, -3px); }
+					31% { transform: translateY(-6px); }
+					57% { transform: translateY(-1px); }
+					76% { transform: translateY(-4px); }
+				}
+
+				@media (prefers-reduced-motion: no-preference) {
+					.music-widget-float {
+						/* Let each axis change direction on its own schedule. */
+						animation: music-widget-drift 9.7s ease-in-out infinite, music-widget-float 7.1s ease-in-out infinite;
+						animation-composition: add;
+					}
 				}
 
 				@keyframes music-widget-vinyl-spin {
@@ -664,9 +680,9 @@ export default function MusicWidget({ songData }: Props) {
 
 				<span
 					className={cn(
-						"pointer-events-none absolute -top-4 left-1/2 z-50 -ml-3 -translate-x-1/2 rotate-7 whitespace-nowrap px-4 py-2 text-sm/5 font-medium tracking-tight text-white drop-shadow-[0_4px_5px_rgb(22_38_85/0.18)]",
+						"pointer-events-none absolute -top-4 left-1/2 z-50 -ml-3 -translate-x-1/2 rotate-7 whitespace-nowrap px-4 pt-1.75 pb-2.25 text-sm/5 font-medium tracking-tight text-white drop-shadow-[0_2px_2px_rgb(22_38_85/0.12),0_8px_6px_rgb(22_38_85/0.24)]",
 						"transition-[scale] duration-300 ease-[cubic-bezier(.2,.85,.3,1.18)] group-hover/music:scale-0 group-hover/music:duration-150 group-hover/music:ease-in motion-reduce:transition-none",
-						isRecordVisible && "motion-safe:animate-[music-widget-float_4s_ease-in-out_infinite]",
+						isRecordVisible && "music-widget-float",
 					)}
 				>
 					<img
