@@ -1,6 +1,7 @@
 ---
 import { getImage } from "astro:assets";
-import type { ImageMetadata } from "astro";
+import { readLocation } from "@/lib/snap-location.mjs";
+import { snaps } from "@/lib/snaps";
 import type { SongData } from "@/lib/widgetConfig";
 import MusicWidget from "./MusicWidget";
 import PhotoFrameWidget from "./PhotoFrameWidget";
@@ -12,20 +13,17 @@ interface Props {
 }
 
 const { songData } = Astro.props;
-const snaps = import.meta.glob<ImageMetadata>("/src/assets/snaps/*.webp", {
-	eager: true,
-	import: "default",
-});
 const gallery = await Promise.all(
-	Object.values(snaps).map(async (src) => {
+	snaps.map(async ({ src, image }) => {
+		const { city, country } = await readLocation(`src/assets${src}`);
 		const thumbnail = await getImage({
-			src,
+			src: image,
 			width: 240,
 			height: 240,
 			fit: "cover",
 			format: "webp",
 		});
-		return thumbnail.src;
+		return { src: thumbnail.src, location: city || country };
 	}),
 );
 ---

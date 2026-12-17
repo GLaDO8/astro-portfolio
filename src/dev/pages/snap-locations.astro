@@ -1,0 +1,54 @@
+---
+import { Font, getImage } from "astro:assets";
+import { readLocation } from "@/lib/snap-location.mjs";
+import { snaps } from "@/lib/snaps";
+import LocationEditor from "../snaps/LocationEditor";
+import { writeLocations } from "../snaps/write-locations.mjs";
+import "@/styles/global.css";
+
+export const prerender = false;
+
+const url = new URL(Astro.request.url);
+if (!["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)) {
+	return new Response(null, { status: 403 });
+}
+if (Astro.request.method === "POST") {
+	const { headers } = Astro.request;
+	if (headers.get("origin") !== url.origin || headers.get("content-type") !== "application/json") {
+		return new Response(null, { status: 403 });
+	}
+	try {
+		await writeLocations(
+			await Astro.request.json(),
+			"src/assets/snaps",
+			".local-data/snap-backups",
+		);
+		return Response.json({ ok: true });
+	} catch (error) {
+		console.error(error);
+		return Response.json({ ok: false }, { status: 400 });
+	}
+}
+const photos = await Promise.all(
+	snaps.map(async ({ src, image, date, year }) => ({
+		file: src.slice("/snaps/".length),
+		date: `${date} ${year}`,
+		original: image.src,
+		preview: (await getImage({ src: image, width: 640, format: "webp" })).src,
+		...(await readLocation(`src/assets${src}`)),
+	})),
+);
+---
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<meta name="robots" content="noindex" />
+		<title>Photo locations · Photo roll</title>
+		<Font cssVariable="--font-commissioner" preload />
+	</head>
+	<body class="bg-beige font-sans text-primary">
+		<LocationEditor photos={photos} client:load />
+	</body>
+</html>

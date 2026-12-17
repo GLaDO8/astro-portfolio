@@ -104,6 +104,19 @@ export default defineConfig({
 		sitemap({ filter: (page) => !/\/garage\/admin\/?$/.test(page) }),
 		healthDevIntegration(),
 		garageDevIntegration(),
+		{
+			name: "snap-locations-dev",
+			hooks: {
+				"astro:config:setup": ({ command, injectRoute }) => {
+					if (command === "dev") {
+						injectRoute({
+							pattern: "/dev/snap-locations",
+							entrypoint: new URL("./src/dev/pages/snap-locations.astro", import.meta.url),
+						});
+					}
+				},
+			},
+		},
 	],
 	adapter: vercel(),
 	fonts: [

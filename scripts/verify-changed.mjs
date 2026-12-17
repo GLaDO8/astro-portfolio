@@ -124,11 +124,24 @@ function matchingTests(files) {
 			files,
 			(file) =>
 				file === "src/pages/snaps.astro" ||
+				file === "src/lib/snaps.ts" ||
 				file.startsWith("src/assets/snaps/") ||
 				file === "tests/snaps-assets.test.mjs",
 		)
 	) {
 		tests.add("tests/snaps-assets.test.mjs");
+	}
+
+	if (
+		hasAny(files, (file) =>
+			[
+				"src/lib/snap-location.mjs",
+				"src/dev/snaps/write-locations.mjs",
+				"tests/snap-locations.test.mjs",
+			].includes(file),
+		)
+	) {
+		tests.add("tests/snap-locations.test.mjs");
 	}
 
 	if (

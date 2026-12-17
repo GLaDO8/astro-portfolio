@@ -4,7 +4,7 @@ import path from "node:path";
 import test from "node:test";
 
 const snapsDirectory = "src/assets/snaps";
-const snapsPage = readFileSync("src/pages/snaps.astro", "utf8");
+const snapsSource = readFileSync("src/lib/snaps.ts", "utf8");
 
 test("all full-size snap assets are listed on the snaps page", () => {
 	const fullSizeAssets = readdirSync(snapsDirectory, { withFileTypes: true })
@@ -12,8 +12,9 @@ test("all full-size snap assets are listed on the snaps page", () => {
 		.map((entry) => `/snaps/${entry.name}`)
 		.sort();
 
-	const listedAssets = Array.from(snapsPage.matchAll(/src:\s*"(?<src>\/snaps\/[^"]+)"/g), (match) =>
-		path.posix.normalize(match.groups.src),
+	const listedAssets = Array.from(
+		snapsSource.matchAll(/src:\s*"(?<src>\/snaps\/[^"]+)"/g),
+		(match) => path.posix.normalize(match.groups.src),
 	).sort();
 
 	assert.deepEqual(listedAssets, fullSizeAssets);
