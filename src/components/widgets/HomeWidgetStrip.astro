@@ -3,6 +3,7 @@ import { getImage } from "astro:assets";
 import { readLocation } from "@/lib/snap-location.mjs";
 import { snaps } from "@/lib/snaps";
 import type { SongData } from "@/lib/widgetConfig";
+import GarageWidget from "./GarageWidget";
 import MusicWidget from "./MusicWidget";
 import PhotoFrameWidget from "./PhotoFrameWidget";
 import SidequestWidget from "./SidequestWidget";
@@ -38,7 +39,7 @@ const gallery = await Promise.all(
     >
         <div
             data-home-widget-track
-            class="flex w-max animate-[home-widget-marquee_52s_linear_infinite_normal] items-start gap-5 [zoom:0.9] hover:[animation-play-state:paused] motion-reduce:animate-none sm:gap-2 sm:[zoom:0.78] md:relative md:left-1/2 md:origin-top md:-translate-x-1/2 md:scale-[0.92] md:animate-none md:gap-14 md:[zoom:1] lg:scale-[1.02] lg:gap-18 xl:scale-[1.08] xl:gap-32"
+            class="flex w-max animate-[home-widget-marquee_52s_linear_infinite_normal] items-start gap-5 [zoom:0.9] hover:[animation-play-state:paused] motion-reduce:animate-none sm:gap-2 sm:[zoom:0.78] md:relative md:left-1/2 md:origin-top md:-translate-x-1/2 md:animate-none md:gap-14 md:[zoom:1] xl:gap-16 2xl:gap-26"
         >
             <div
                 data-home-widget-copy
@@ -81,6 +82,7 @@ const gallery = await Promise.all(
                     <SnapsWidget gallery={gallery} client:visible />
                 </div>
             </a>
+            <GarageWidget copy client:visible />
             <div class="ml-10 rotate-[9deg] md:ml-0">
                 <div data-home-widget class="mt-5 shrink-0 md:ml-8">
                     <PhotoFrameWidget client:visible />
@@ -110,6 +112,7 @@ const gallery = await Promise.all(
                     <SnapsWidget gallery={gallery} client:visible />
                 </div>
             </a>
+            <GarageWidget client:visible />
             <div
                 data-home-widget-copy
                 class="ml-10 rotate-[9deg] md:hidden"
@@ -151,11 +154,19 @@ const gallery = await Promise.all(
                     <SnapsWidget gallery={gallery} client:visible />
                 </div>
             </a>
+            <GarageWidget copy client:visible />
         </div>
     </div>
 </section>
 
 <style>
+
+    /* Scale the strip by viewport width / 78rem, including room for the open flaps. */
+    @media (min-width: 48rem) {
+        [data-home-widget-track] {
+            scale: min(1.08, tan(atan2(100vw, 78rem)));
+        }
+    }
 
     @keyframes home-widget-marquee {
         from {
