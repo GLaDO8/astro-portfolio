@@ -14,7 +14,7 @@ const widgetVariants = {
 };
 
 const shuffleInterval = 6000;
-const gatherDuration = 440;
+const gatherDuration = 300;
 const staggerSeconds = 0.06;
 
 type Photo = { src: string; location: string };
