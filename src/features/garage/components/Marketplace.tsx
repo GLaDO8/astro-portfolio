@@ -13,12 +13,6 @@ export default function Marketplace() {
 	const [box, setBox] = useState<BoxItem[]>(readBox);
 	const [notice, setNotice] = useState("");
 	const { params, navigate } = useQuery();
-	const selected = params.getAll("category");
-	const categories = [...new Set(products.map((p) => p.category))].sort((a, b) =>
-		a.localeCompare(b),
-	);
-	const active = selected.filter((c) => categories.includes(c));
-	const filtered = active.length ? products.filter((p) => active.includes(p.category)) : products;
 	const product = products.find((p) => p.id === params.get("item"));
 	const showBox = params.get("box") === "open";
 	const boxProducts = box.flatMap((item) => {
@@ -55,17 +49,6 @@ export default function Marketplace() {
 		}
 		return next.size ? `/garage?${next}` : "/garage";
 	};
-	const categoryHref = (category?: string) => {
-		const next = new URLSearchParams(params);
-		next.delete("category");
-		const values = category
-			? active.includes(category)
-				? active.filter((v) => v !== category)
-				: [...active, category]
-			: [];
-		for (const value of values) next.append("category", value);
-		return next.size ? `/garage?${next}` : "/garage";
-	};
 	const add = (p: Product) => {
 		if (box.some((v) => v.id === p.id)) return;
 		if (box.length >= 30) {
@@ -85,9 +68,11 @@ export default function Marketplace() {
 	return (
 		<>
 			<header className="site-header shell justify-between">
-				<a href="/garage" className="wordmark" aria-label="Garage home">
-					garage<span className="wordmark-dot">.</span>
-				</a>
+				<h1 className="wordmark">
+					<a href="/garage" aria-label="Garage home">
+						garage<span className="wordmark-dot">.</span>
+					</a>
+				</h1>
 				<QueryLink
 					navigate={navigate}
 					href={href({ box: "open", item: null })}
@@ -99,34 +84,6 @@ export default function Marketplace() {
 				</QueryLink>
 			</header>
 			<div className="shell marketplace">
-				<div className="intro">
-					<h1>
-						Good things,
-						<br />
-						ready for a new home.
-					</h1>
-				</div>
-				<nav aria-label="Product categories" className="category-nav">
-					<QueryLink
-						navigate={navigate}
-						href={categoryHref()}
-						aria-current={!active.length ? "true" : undefined}
-						className={cn("chip", !active.length && "chip-active")}
-					>
-						All things <span>{products.length}</span>
-					</QueryLink>
-					{categories.map((category) => (
-						<QueryLink
-							key={category}
-							navigate={navigate}
-							href={categoryHref(category)}
-							aria-current={active.includes(category) ? "true" : undefined}
-							className={cn("chip", active.includes(category) && "chip-active")}
-						>
-							{category} <span>{products.filter((p) => p.category === category).length}</span>
-						</QueryLink>
-					))}
-				</nav>
 				{error ? (
 					<div className="empty-state">
 						<ErrorMessage message={error} />
@@ -147,7 +104,7 @@ export default function Marketplace() {
 					</div>
 				) : products.length ? (
 					<div className="product-grid">
-						{filtered.map((p, index) => {
+						{products.map((p, index) => {
 							const added = box.some((v) => v.id === p.id);
 							return (
 								<article className="product-card" key={p.id}>
@@ -158,22 +115,18 @@ export default function Marketplace() {
 										aria-label={`View ${p.title}`}
 									>
 										<Photo product={p} eager={index < 3} />
-										{p.pricePaise === 0 ? <span className="free-tag">Yours for free</span> : null}
 										<span className="photo-arrow">
 											<Arrow />
 										</span>
 									</QueryLink>
 									<div className="card-meta">
-										<span>
-											{p.category} <span aria-hidden="true">/</span> {p.brand}
-										</span>
+										<h2>
+											<QueryLink navigate={navigate} href={href({ item: p.id, box: null })}>
+												{p.title}
+											</QueryLink>
+										</h2>
 										<span className="card-price">{money(p.pricePaise)}</span>
 									</div>
-									<h2>
-										<QueryLink navigate={navigate} href={href({ item: p.id, box: null })}>
-											{p.title}
-										</QueryLink>
-									</h2>
 									<p className="card-description">{p.description}</p>
 									<button
 										type="button"

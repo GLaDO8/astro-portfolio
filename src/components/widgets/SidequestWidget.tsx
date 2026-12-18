@@ -1,6 +1,15 @@
-import { motion, useReducedMotion } from "motion/react";
+import { cn } from "cn";
+import {
+	type AnimationPlaybackControls,
+	animate,
+	motion,
+	useInView,
+	useMotionValue,
+	useReducedMotion,
+} from "motion/react";
+import { useEffect, useRef } from "react";
 import callipers from "@/assets/widgets/callipers.webp";
-import mat from "@/assets/widgets/cutting-mat-60x40.svg?url";
+import mat from "@/assets/widgets/cutting-mat.svg?url";
 import hammer from "@/assets/widgets/hammer.webp";
 import pencil from "@/assets/widgets/pencil.webp";
 import rpi from "@/assets/widgets/rpi.webp";
@@ -15,59 +24,111 @@ const toolTransition = {
 const tools = [
 	{
 		src: pencil,
-		alt: "",
-		className: "left-3 top-28 z-20 w-23 origin-center",
+		className: "left-8 top-29 z-20 w-23",
+		shadow: "0.4px 1px 0.8px",
 		rest: { x: 0, y: 0, rotate: 50 },
-		hover: { x: -16, y: -20, rotate: 42 },
+		hover: { x: -24, y: -12, rotate: 42 },
 	},
 	{
 		src: callipers,
-		alt: "",
-		className: "left-19 top-11 z-30 w-32 origin-center",
-		rest: { x: -20, y: 40, rotate: 74 },
-		hover: { x: -20, y: -10, rotate: 80 },
+		className: "left-12 top-21 z-30 w-32",
+		shadow: "0.6px 1.5px 1.2px",
+		rest: { x: 0, y: 0, rotate: 75 },
+		hover: { x: -8, y: -36, rotate: 80 },
 	},
 	{
 		src: hammer,
-		alt: "",
-		className: "left-33 top-17 z-20 w-31 origin-center",
-		rest: { x: 0, y: 10, rotate: 88 },
-		hover: {
-			x: 10,
-			y: -30,
-			rotate: 95,
-		},
+		className: "left-26 top-22 z-20 w-31",
+		shadow: "1px 2.5px 1.8px",
+		rest: { x: 0, y: 0, rotate: 109 },
+		hover: { x: 24, y: -28, rotate: 95 },
 	},
 	{
 		src: sdcard,
-		alt: "",
-		className: "left-28 top-28 z-30 w-22 origin-center scale-[0.2]",
-		rest: { x: 30, y: 70, rotate: -10 },
-		hover: { x: 80, y: -80, rotate: 2 },
+		className: "left-36 top-45 z-30 w-5",
+		shadow: "0.2px 0.5px 0.4px",
+		rest: { x: 0, y: 0, rotate: 8 },
+		hover: { x: 26, y: -20, rotate: 2 },
 	},
 	{
 		src: rpi,
-		alt: "",
-		className: "left-11 top-34 z-30 w-34 origin-center scale-[0.45]",
-		rest: { x: -50, y: -10, rotate: -8 },
-		hover: { x: -40, y: -40, rotate: -16 },
+		className: "left-17 top-41 z-30 w-16",
+		shadow: "0.8px 2px 1.5px",
+		rest: { x: 0, y: 0, rotate: -8 },
+		hover: { x: -10, y: -8, rotate: -16 },
 	},
 ] as const;
 
 export default function SidequestWidget() {
 	const shouldReduceMotion = useReducedMotion();
+	const widget = useRef<HTMLDivElement>(null);
+	const visible = useInView(widget);
+	const roll = useMotionValue(0);
+	const light = useMotionValue(0);
+	const idle = useRef<AnimationPlaybackControls | null>(null);
+	const hovering = useRef(false);
+
+	useEffect(() => {
+		if (!visible || shouldReduceMotion) return;
+
+		function syncPlayback() {
+			if (document.hidden || hovering.current) idle.current?.pause();
+			else idle.current?.play();
+		}
+
+		function schedule() {
+			const delay = 4 + Math.random() * 4;
+			if (Math.random() < 0.5) {
+				// Roll across the pencil's local axis until it taps the calipers.
+				idle.current = animate(roll, [0, -18, 1.5, -0.5, 0], {
+					delay,
+					duration: 1.08,
+					times: [0, 0.37, 0.78, 0.92, 1],
+					ease: ["easeIn", "easeOut", "easeInOut", "easeOut"],
+					onComplete: schedule,
+				});
+			} else {
+				idle.current = animate(light, [0, 1, 1, 0, 0, 0.9, 0.9, 0], {
+					delay,
+					duration: 0.72 + Math.random() * 0.24,
+					times: [0, 0.04, 0.17, 0.24, 0.42, 0.47, 0.8, 1],
+					onComplete: schedule,
+				});
+			}
+			syncPlayback();
+		}
+
+		schedule();
+		document.addEventListener("visibilitychange", syncPlayback);
+		return () => {
+			document.removeEventListener("visibilitychange", syncPlayback);
+			idle.current?.stop();
+			idle.current = null;
+			roll.set(0);
+			light.set(0);
+		};
+	}, [visible, shouldReduceMotion, roll, light]);
 
 	return (
 		<motion.div
-			className="relative h-68 w-64 shrink-0 cursor-pointer pt-4"
+			ref={widget}
+			className="relative h-70 w-64 shrink-0 cursor-pointer [zoom:0.73]"
 			initial="rest"
 			animate="rest"
 			whileHover={shouldReduceMotion ? undefined : "hover"}
+			onHoverStart={() => {
+				hovering.current = true;
+				idle.current?.pause();
+			}}
+			onHoverEnd={() => {
+				hovering.current = false;
+				if (!document.hidden) idle.current?.play();
+			}}
 			transition={toolTransition}
 			aria-label="Sidequests"
 		>
 			<motion.div
-				className="absolute left-2 top-20 z-10 w-56 origin-center rotate-[5deg]"
+				className="absolute left-6 top-8 z-10 w-52 origin-center rotate-[5deg]"
 				variants={{
 					rest: { scale: 1 },
 					hover: { scale: 1.04, rotate: -9 },
@@ -77,31 +138,48 @@ export default function SidequestWidget() {
 				<img
 					src={mat}
 					alt=""
-					width={1300}
-					height={900}
-					className="h-auto w-full rounded-sm bg-white p-1.5 shadow-[0_12px_30px_rgba(42,35,29,0.2),0_0_4px_rgba(122,122,122,0.2)]"
+					width={208}
+					height={208}
+					className="h-auto w-full rounded-3xl shadow-[0_12px_30px_rgba(42,35,29,0.2),0_0_4px_rgba(122,122,122,0.2)]"
 					draggable={false}
 				/>
-				<p className="absolute -bottom-7 inset-x-0 z-40 text-center font-sans text-sm font-semibold text-primary">
+				<p className="absolute -bottom-9 inset-x-0 z-40 text-center font-sans text-lg font-semibold text-primary">
 					Sidequests
 				</p>
 			</motion.div>
 
+			{/* Keep the light direction fixed while the tools rotate. */}
 			{tools.map((tool) => (
-				<motion.img
+				<div
 					key={tool.src.src}
-					src={tool.src.src}
-					alt={tool.alt}
-					width={tool.src.width}
-					height={tool.src.height}
-					className={`pointer-events-none absolute select-none drop-shadow-[0_5px_5px_rgba(42,35,29,0.18)] ${tool.className}`}
-					variants={{
-						rest: tool.rest,
-						hover: tool.hover,
+					className={cn("pointer-events-none absolute select-none", tool.className)}
+					style={{
+						filter: `drop-shadow(0 0.5px 0.7px rgb(0 0 0 / 75%)) drop-shadow(${tool.shadow} rgb(0 0 0 / 42%))`,
 					}}
-					transition={toolTransition}
-					draggable={false}
-				/>
+				>
+					<motion.div
+						variants={{ rest: tool.rest, hover: tool.hover }}
+						transition={toolTransition}
+						className="relative"
+					>
+						<motion.img
+							src={tool.src.src}
+							alt=""
+							width={tool.src.width}
+							height={tool.src.height}
+							className="w-full"
+							style={tool.src === pencil ? { y: roll } : undefined}
+							draggable={false}
+						/>
+						{tool.src === rpi && (
+							<motion.span
+								aria-hidden="true"
+								className="absolute top-[70%] left-[5.4%] size-0.75 -translate-1/2 rounded-full bg-lime-100 shadow-[0_0_2px_1px_#72ff48,0_0_7px_3px_#35ff5499]"
+								style={{ opacity: light }}
+							/>
+						)}
+					</motion.div>
+				</div>
 			))}
 		</motion.div>
 	);

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 208 208" fill="none">
+  <defs>
+    <linearGradient id="graphite" x2="0" y2="1">
+      <stop stop-color="#393d41"/>
+      <stop offset="1" stop-color="#191c20"/>
+    </linearGradient>
+    <path id="minor" d="M7.5 .5v179M15 0v180M22.5 0v180
+      M37.5 0v180M45 0v180M52.5 0v180
+      M67.5 0v180M75 0v180M82.5 0v180
+      M97.5 0v180M105 0v180M112.5 0v180
+      M127.5 0v180M135 0v180M142.5 0v180
+      M157.5 0v180M165 0v180M172.5 .5v179"/>
+    <path id="major" d="M30 0v180M60 0v180M90 0v180M120 0v180M150 0v180"/>
+  </defs>
+  <!-- Each radius is the outer radius (24) minus the inset to the path. -->
+  <rect width="208" height="208" rx="24" fill="white"/>
+  <rect x="7.2" y="7.2" width="193.6" height="193.6" rx="16.8" fill="url(#graphite)"/>
+  <g stroke="white">
+    <g transform="translate(14 14)" opacity=".15" stroke-width=".7">
+      <use href="#minor"/>
+      <use href="#minor" transform="rotate(90 90 90)"/>
+    </g>
+    <g opacity=".62">
+      <rect id="grid-frame" x="14" y="14" width="180" height="180" rx="10"/>
+      <g transform="translate(14 14)">
+        <use href="#major"/>
+        <use href="#major" transform="rotate(90 90 90)"/>
+      </g>
+    </g>
+  </g>
+</svg>
