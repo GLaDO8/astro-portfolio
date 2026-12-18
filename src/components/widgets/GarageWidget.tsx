@@ -66,24 +66,21 @@ export default function GarageWidget({ copy = false }: { copy?: boolean }) {
 		function rattle() {
 			if (carton && !document.hidden && !isOpen()) {
 				const knocks = 4 + Math.floor(Math.random() * 5);
-				const x = [0];
 				const rotate = [0];
 				const beats = [0];
 				let direction = Math.random() < 0.5 ? -1 : 1;
 				for (let i = 0; i < knocks; i++) {
-					x.push(direction * (2 + Math.random() * 4));
 					rotate.push(-direction * (1 + Math.random() * 4));
 					beats.push(beats[i] + 0.04 + Math.random() * 0.045);
 					direction *= -1;
 				}
 				// Let the last knock rebound once before the box settles.
 				const duration = beats[knocks] + 0.16;
-				x.push(-x[knocks] * 0.3, 0);
 				rotate.push(-rotate[knocks] * 0.3, 0);
 				beats.push(duration - 0.1, duration);
 				shake.current = animate(
 					carton,
-					{ x, rotate },
+					{ rotate },
 					{
 						duration,
 						times: beats.map((beat) => beat / duration),
@@ -140,11 +137,12 @@ export default function GarageWidget({ copy = false }: { copy?: boolean }) {
 				aria-hidden="true"
 			>
 				<div className="absolute inset-x-10 top-16 bottom-16 rotate-6 rounded-xl shadow-[0_12px_30px_16px_rgba(42,35,29,0.2),0_0_8px_8px_rgba(122,122,122,0.2)]" />
+				{/* The box's lower edge sits at 80% of the padded viewBox. */}
 				<svg
 					ref={box}
 					aria-hidden="true"
 					viewBox="0 0 224 224"
-					className="relative size-full origin-center overflow-visible"
+					className="relative size-full origin-[50%_80%] overflow-visible"
 				>
 					<g fill="white" stroke="white" strokeWidth="12" strokeLinejoin="round">
 						<path d="M23 73 66 39 196 52 201 151 158 185 28 172Z" />
