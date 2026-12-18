@@ -89,6 +89,9 @@ export default function PhotoFrameWidget() {
 	const visible = useInView(frame);
 	const reduceMotion = useReducedMotion();
 	const lift = useMotionValue(0);
+	const tilt = useMotionValue(0);
+	const zoom = useMotionValue(1);
+	const reflection = useTransform(() => `rotate(${-tilt.get()}deg) scale(${1 / zoom.get()})`);
 
 	useEffect(() => {
 		if (!visible || reduceMotion) return;
@@ -113,18 +116,35 @@ export default function PhotoFrameWidget() {
 				if (!reduceMotion) flutter(lift, 1, 0.8);
 			}}
 			className="relative h-36 w-40 shrink-0 pt-2 scale-105 sm:h-auto sm:w-auto"
+			style={{ rotate: tilt, scale: zoom }}
 			transition={{ type: "spring", visualDuration: 0.25, bounce: 0.5 }}
 			whileHover={{ scale: 1.1, rotate: 8 }}
 		>
-			<img
-				src={halftone.src}
-				alt="Shreyas in a scuba dive suit, smiling"
-				width={halftone.width}
-				height={halftone.height}
-				loading="eager"
-				className="-rotate-3 h-34 w-40 rounded-sm bg-white object-cover p-1.25 shadow-[0_12px_30px_rgba(42,35,29,0.2),0_0_4px_rgba(122,122,122,0.2)]"
-				draggable={false}
-			/>
+			<div className="relative -rotate-3 h-34 w-40 rounded-sm bg-white p-1.25 shadow-[0_12px_30px_rgba(42,35,29,0.2),0_0_4px_rgba(122,122,122,0.2)]">
+				<img
+					src={halftone.src}
+					alt="Shreyas in a scuba dive suit, smiling"
+					width={halftone.width}
+					height={halftone.height}
+					loading="eager"
+					className="size-full object-cover"
+					draggable={false}
+				/>
+				<div
+					aria-hidden="true"
+					className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] shadow-[inset_0_-1px_1px_#49372724]"
+				>
+					{/* Counter the hover transform around the frame's pivot, half its top padding above center. */}
+					<motion.div
+						className="absolute -inset-1/4 origin-[center_calc(50%-0.25rem)]"
+						style={{
+							transform: reflection,
+							background:
+								"linear-gradient(125deg, #ffffff0a 22%, #ffffff42 34.67%, #ffffff0d 44%, transparent 52.67%, #39281914 83.33%)",
+						}}
+					/>
+				</div>
+			</div>
 			<PostIt lift={lift} />
 		</motion.div>
 	);

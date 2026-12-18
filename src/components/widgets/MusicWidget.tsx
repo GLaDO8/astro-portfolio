@@ -580,6 +580,17 @@ export default function MusicWidget({ songData }: Props) {
 								draggable={false}
 							/>
 							<svg
+								aria-hidden="true"
+								viewBox="0 0 700 700"
+								className="pointer-events-none absolute inset-0 size-full fill-white opacity-15"
+							>
+								<path
+									d="M541 265Q557 282 560 304Q554 284 541 265Z M511 378L548 363L532 372Z
+									M415 545Q429 544 444 533Q432 546 415 545Z M183 464L215 436L202 450Z
+									M145 323Q143 302 154 285Q146 305 145 323Z M353 158L380 164L361 162Z"
+								/>
+							</svg>
+							<svg
 								viewBox="0 0 59 59"
 								className="absolute top-1/2 left-1/2 size-9 -translate-x-1/2 -translate-y-1/2"
 								xmlns="http://www.w3.org/2000/svg"
