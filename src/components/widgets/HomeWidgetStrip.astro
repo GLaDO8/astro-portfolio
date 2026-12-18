@@ -31,15 +31,15 @@ const gallery = await Promise.all(
 
 <section
     data-home-widget-strip
-    class="relative left-1/2 w-screen -translate-x-1/2 overflow-hidden md:left-auto md:mt-12 md:w-full md:translate-x-0 md:overflow-visible md:pt-8"
+    class="relative left-1/2 w-screen -translate-x-1/2 overflow-hidden md:left-auto md:grid md:w-full md:translate-x-0 md:grid-cols-[10rem_repeat(3,max-content)] md:items-start md:justify-center md:justify-items-center md:gap-14 md:overflow-visible lg:gap-[clamp(0.75rem,25vw_-_16.75rem,4rem)] 2xl:gap-26"
     aria-label="Personal widgets"
 >
     <div
-        class="home-widget-strip-scroller touch-pan-x overflow-x-auto overflow-y-hidden overscroll-x-contain pt-14 pb-12 md:overflow-visible md:pt-0 md:pb-0"
+        class="home-widget-strip-scroller touch-pan-x overflow-x-auto overflow-y-hidden overscroll-x-contain pt-14 pb-12 md:contents"
     >
         <div
             data-home-widget-track
-            class="flex w-max animate-[home-widget-marquee_52s_linear_infinite_normal] items-start gap-5 [zoom:0.9] hover:[animation-play-state:paused] motion-reduce:animate-none sm:gap-2 sm:[zoom:0.78] md:relative md:left-1/2 md:origin-top md:-translate-x-1/2 md:animate-none md:gap-14 md:[zoom:1] lg:gap-[clamp(0.75rem,25vw_-_16.75rem,4rem)] 2xl:gap-26"
+            class="flex w-max animate-[home-widget-marquee_52s_linear_infinite_normal] items-start gap-5 [zoom:0.9] hover:[animation-play-state:paused] motion-reduce:animate-none sm:gap-2 sm:[zoom:0.78] md:contents md:animate-none md:[zoom:1]"
         >
             <div
                 data-home-widget-copy
@@ -127,7 +127,7 @@ const gallery = await Promise.all(
         </div>
     </div>
 
-    <div class="-mt-8 flex justify-center [zoom:0.9] sm:[zoom:0.78] md:mt-0 md:[zoom:var(--strip-scale)]">
+    <div class="-mt-8 flex justify-center [zoom:0.9] sm:[zoom:0.78] md:contents md:[zoom:1]">
         <a href="/sidequests" class="block no-underline" aria-label="Open sidequests">
             <div data-home-widget>
                 <SidequestWidget client:visible />
@@ -141,15 +141,7 @@ const gallery = await Promise.all(
     /* Leave room for the tilted photos at both ends of the strip. */
     @media (min-width: 48rem) {
         [data-home-widget-strip] {
-            --strip-scale: calc(var(--strip-multiplier, 1) * min(1.08, tan(atan2(100vw, 65rem))));
-        }
-
-        .home-widget-strip-scroller {
-            height: calc(14rem * var(--strip-scale));
-        }
-
-        [data-home-widget-track] {
-            scale: var(--strip-scale);
+            zoom: calc(var(--strip-multiplier, 1) * min(1.08, tan(atan2(100vw, 65rem))));
         }
     }
 

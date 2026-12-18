@@ -629,7 +629,7 @@ export default function MusicWidget({ songData }: Props) {
 							aria-hidden="true"
 							className="pointer-events-none absolute top-[10%] right-[4%] bottom-[13%] w-3 translate-x-full bg-linear-to-r from-black/35 via-black/15 via-40% to-transparent mask-y-from-85% mask-y-to-100%"
 						/>
-						<div className="absolute inset-0 z-0 mask-[url(/sleeve.webp)] mask-center mask-no-repeat mask-size-[100%_100%] brightness-110 contrast-110">
+						<div className="absolute inset-0 z-0 mask-[url(/sleeve.webp)] mask-center mask-no-repeat mask-size-[100%_100%]">
 							<img
 								src={albumArt}
 								alt=""
@@ -637,18 +637,12 @@ export default function MusicWidget({ songData }: Props) {
 								draggable={false}
 							/>
 						</div>
-						{/*<img
-							src="/sleeve.webp"
-							alt=""
-							aria-hidden="true"
-							className="pointer-events-none absolute inset-0 z-10 h-full w-full object-cover mix-blend-lighten opacity-100"
-							draggable={false}
-						/>*/}
+						{/* Push the texture's dark gray base to black so screen only adds the wear. */}
 						<img
 							src="/sleeve.webp"
 							alt=""
 							aria-hidden="true"
-							className="pointer-events-none absolute inset-0 z-20 h-full w-full object-cover mix-blend-exclusion opacity-70"
+							className="pointer-events-none absolute inset-0 z-20 h-full w-full object-cover contrast-145 mix-blend-screen opacity-70"
 							draggable={false}
 						/>
 						{canPlayPreview ? (

@@ -17,6 +17,7 @@
 		"lint:fix": "biome lint --write .",
 		"check": "biome check .",
 		"check:design": "node scripts/check-design-tokens.mjs",
+		"elyx:css": "node scripts/build-elyx-css.mjs",
 		"images": "node scripts/optimize-images.mjs",
 		"images:watch": "node scripts/optimize-images.mjs --watch",
 		"health:dev": "wrangler dev --config workers/health-ingest/wrangler.jsonc",
@@ -43,6 +44,10 @@
 		"garage:typecheck": "tsc -p src/features/garage/tsconfig.json",
 		"garage:test": "vitest run --config src/features/garage/vitest.config.ts",
 		"garage:test:browser": "node src/dev/garage/browser-check.mjs"
+	},
+	"elyx": {
+		"root": "./src/elyx/RenderRoot.tsx#RenderRoot",
+		"adapters": ["./src/elyx/content.adapters.ts", "./src/elyx/chart.adapters.ts"]
 	},
 	"dependencies": {
 		"@astrojs/markdoc": "^2.0.9",

@@ -128,10 +128,10 @@ export default function SidequestWidget() {
 			aria-label="Sidequests"
 		>
 			<motion.div
-				className="absolute left-6 top-8 z-10 w-52 origin-center rotate-[5deg]"
+				className="absolute left-6 top-8 z-10 w-52 origin-center -rotate-7"
 				variants={{
 					rest: { scale: 1 },
-					hover: { scale: 1.04, rotate: -9 },
+					hover: { scale: 1.04, rotate: 3 },
 				}}
 				transition={toolTransition}
 			>

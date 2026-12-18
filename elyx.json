@@ -1,0 +1,37 @@
+{
+  "assets": {
+    "include": [
+      "design/assets",
+      "public",
+      "src/assets"
+    ]
+  },
+  "fonts": {
+    "include": [
+      "src/assets/fonts",
+      "node_modules/@fontsource/covered-by-your-grace/files"
+    ]
+  },
+  "defaults": {
+    "text": {
+      "font": {
+        "family": "Commissioner"
+      }
+    }
+  },
+  "files": {
+    "include": [
+      ".",
+      "src/elyx/dist/preview.css"
+    ]
+  },
+  "code": {
+    "include": [
+      "src/components",
+      "src/features/garage/components"
+    ]
+  },
+  "git": {
+    "flow": "relaxed"
+  }
+}
