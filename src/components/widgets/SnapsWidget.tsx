@@ -24,7 +24,7 @@ const polaroids = [
 		id: "back",
 		rest: { x: 10, y: 35, rotate: 19 },
 		hover: { x: 30, y: 0, rotate: 25 },
-		tape: null,
+		tape: "pink",
 	},
 	{
 		id: "left",
@@ -170,7 +170,7 @@ export default function SnapsWidget({ gallery }: { gallery: Photo[] }) {
 					}
 					aria-hidden={index === 0 ? undefined : true}
 				>
-					{polaroid.tape && photos[index]?.location ? (
+					{photos[index]?.location ? (
 						<LocationTape tone={polaroid.tape} label={photos[index].location} />
 					) : null}
 					<div className="h-[4.35rem] w-full overflow-hidden rounded-[1px] bg-stone-100">

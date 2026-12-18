@@ -14,7 +14,6 @@ interface Props {
 }
 
 const { songData } = Astro.props;
-const showSidequests = false;
 const gallery = await Promise.all(
 	snaps.map(async ({ src, image }) => {
 		const { city, country } = await readLocation(`src/assets${src}`);
@@ -32,16 +31,15 @@ const gallery = await Promise.all(
 
 <section
     data-home-widget-strip
-    class="relative left-1/2 h-76 w-screen -translate-x-1/2 overflow-hidden pt-2 sm:h-72 md:left-auto md:mt-12 md:h-78 md:w-full md:translate-x-0 md:overflow-visible md:pt-8"
+    class="relative left-1/2 w-screen -translate-x-1/2 overflow-hidden md:left-auto md:mt-12 md:w-full md:translate-x-0 md:overflow-visible md:pt-8"
     aria-label="Personal widgets"
 >
     <div
-        class="home-widget-strip-scroller -mt-2 touch-pan-x overflow-x-auto overflow-y-hidden overscroll-x-contain pt-14 pb-12 md:mt-0 md:overflow-visible md:pt-0 md:pb-0"
+        class="home-widget-strip-scroller touch-pan-x overflow-x-auto overflow-y-hidden overscroll-x-contain pt-14 pb-12 md:overflow-visible md:pt-0 md:pb-0"
     >
         <div
             data-home-widget-track
-            style={`--strip-width: ${showSidequests ? 81 : 65}rem`}
-            class="flex w-max animate-[home-widget-marquee_52s_linear_infinite_normal] items-start gap-5 [zoom:0.9] hover:[animation-play-state:paused] motion-reduce:animate-none sm:gap-2 sm:[zoom:0.78] md:relative md:left-1/2 md:origin-top md:-translate-x-1/2 md:animate-none md:gap-14 md:[zoom:1] xl:gap-16 2xl:gap-26"
+            class="flex w-max animate-[home-widget-marquee_52s_linear_infinite_normal] items-start gap-5 [zoom:0.9] hover:[animation-play-state:paused] motion-reduce:animate-none sm:gap-2 sm:[zoom:0.78] md:relative md:left-1/2 md:origin-top md:-translate-x-1/2 md:animate-none md:gap-14 md:[zoom:1] lg:gap-[clamp(0.75rem,25vw_-_16.75rem,4rem)] 2xl:gap-26"
         >
             <div
                 data-home-widget-copy
@@ -62,19 +60,6 @@ const gallery = await Promise.all(
                     <MusicWidget songData={songData} client:visible />
                 </div>
             </div>
-            {showSidequests && (
-                <a
-                    data-home-widget-copy
-                    href="/sidequests"
-                    class="-mt-12 ml-4 block shrink-0 no-underline md:hidden"
-                    aria-hidden="true"
-                    tabindex="-1"
-                >
-                    <div data-home-widget>
-                        <SidequestWidget client:visible />
-                    </div>
-                </a>
-            )}
             <GarageWidget copy client:visible />
             <a
                 data-home-widget-copy
@@ -98,17 +83,6 @@ const gallery = await Promise.all(
                     <MusicWidget songData={songData} client:visible />
                 </div>
             </div>
-            {showSidequests && (
-                <a
-                    href="/sidequests"
-                    class="-mt-12 block shrink-0 no-underline ml-4 md:-mt-14 md:-ml-12"
-                    aria-label="Open sidequests"
-                >
-                    <div data-home-widget>
-                        <SidequestWidget client:visible />
-                    </div>
-                </a>
-            )}
             <GarageWidget client:visible />
             <a
                 href="/snaps"
@@ -138,19 +112,6 @@ const gallery = await Promise.all(
                     <MusicWidget songData={songData} client:visible />
                 </div>
             </div>
-            {showSidequests && (
-                <a
-                    data-home-widget-copy
-                    href="/sidequests"
-                    class="-mt-12 ml-4 block shrink-0 no-underline md:hidden"
-                    aria-hidden="true"
-                    tabindex="-1"
-                >
-                    <div data-home-widget>
-                        <SidequestWidget client:visible />
-                    </div>
-                </a>
-            )}
             <GarageWidget copy client:visible />
             <a
                 data-home-widget-copy
@@ -165,14 +126,36 @@ const gallery = await Promise.all(
             </a>
         </div>
     </div>
+
+    <div class="-mt-8 flex justify-center [zoom:0.9] sm:[zoom:0.78] md:mt-0 md:[zoom:var(--strip-scale)]">
+        <a href="/sidequests" class="block no-underline" aria-label="Open sidequests">
+            <div data-home-widget>
+                <SidequestWidget client:visible />
+            </div>
+        </a>
+    </div>
 </section>
 
 <style>
 
     /* Leave room for the tilted photos at both ends of the strip. */
     @media (min-width: 48rem) {
+        [data-home-widget-strip] {
+            --strip-scale: calc(var(--strip-multiplier, 1) * min(1.08, tan(atan2(100vw, 65rem))));
+        }
+
+        .home-widget-strip-scroller {
+            height: calc(14rem * var(--strip-scale));
+        }
+
         [data-home-widget-track] {
-            scale: min(1.08, tan(atan2(100vw, var(--strip-width))));
+            scale: var(--strip-scale);
+        }
+    }
+
+    @media (min-width: 64rem) {
+        [data-home-widget-strip] {
+            --strip-multiplier: 1.15;
         }
     }
 
