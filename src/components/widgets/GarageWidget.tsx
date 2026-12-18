@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import {
+	AnimatePresence,
 	type AnimationPlaybackControls,
 	animate,
 	type MotionValue,
@@ -9,7 +10,7 @@ import {
 	useReducedMotion,
 	useTransform,
 } from "motion/react";
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 // Cardboard 004 (CC0), https://ambientcg.com/view?id=Cardboard004
 import cardboard from "@/assets/widgets/cardboard.webp";
 
@@ -22,12 +23,65 @@ const rim = {
 
 type Point = readonly [number, number];
 
+const sparkles = [
+	{ x: 29, y: -22, size: 9, delay: 0.12 },
+	{ x: 136, y: -58, size: 11, delay: 0.2 },
+	{ x: 185, y: -10, size: 8, delay: 0.32 },
+	{ x: 83, y: -45, size: 6, delay: 0.48 },
+	{ x: 161, y: -28, size: 5, delay: 0.67 },
+	{ x: 56, y: -8, size: 7, delay: 0.84 },
+	{ x: 111, y: -34, size: 9, delay: 1 },
+];
+
+function BoxGlow() {
+	const beam = useId();
+	const light = useId();
+	return (
+		<motion.g
+			initial={{ opacity: 0 }}
+			animate={{ opacity: 1, transition: { delay: 0.07, duration: 0.16 } }}
+			exit={{ opacity: 0, transition: { duration: 0.08 } }}
+		>
+			<defs>
+				<linearGradient id={beam} x1="0" y1="1" x2="0" y2="0">
+					<stop stopColor="#fffbd7" />
+					<stop offset=".22" stopColor="#fbe4ed" />
+					<stop offset=".5" stopColor="#a653ff" stopOpacity=".44" />
+					<stop offset=".69" stopColor="#a653ff" stopOpacity=".18" />
+					<stop offset=".85" stopColor="#a653ff" stopOpacity=".04" />
+					<stop offset="1" stopColor="#9440ff" stopOpacity="0" />
+				</linearGradient>
+				<radialGradient id={light}>
+					<stop stopColor="#fffefa" />
+					<stop offset=".52" stopColor="#fff2c5" />
+					<stop offset="1" stopColor="#e8aa62" stopOpacity=".87" />
+				</radialGradient>
+			</defs>
+			<path d="M23 73 66 39 196 52 153 86Z" fill={`url(#${light})`} />
+			<path d="M52 76 -16 -76H236L153 86Z" fill={`url(#${beam})`} filter="blur(5px)" />
+			{sparkles.map(({ x, y, size, delay }) => (
+				<motion.path
+					key={x}
+					d="M0 -1Q.1 -.1 .85 0Q.1 .1 0 1Q-.1 .1 -.85 0Q-.1 -.1 0 -1"
+					fill={size > 7 ? "#fffaff" : "#ac55ff"}
+					initial={{ x: 110 + (x - 110) * 0.35, y: 66, scale: 0 }}
+					animate={{ x, y, scale: [0, size, size * 0.7, 0] }}
+					transition={{ duration: 1.18, delay, ease: "easeOut", repeat: Infinity }}
+				/>
+			))}
+		</motion.g>
+	);
+}
+
 // Project a rotating flap into the same drawing as its white backing.
 function useFlap(a: Point, b: Point, inward: Point, angle: MotionValue<number>) {
 	function corners(degrees: number, start = 0) {
 		const radians = (degrees * Math.PI) / 180;
 		const dx = inward[0] * Math.sin(radians) - 2.6 * Math.cos(radians);
 		const dy = inward[1] * Math.sin(radians) - 50 * Math.cos(radians);
+		// The projected flap reverses winding when its untaped inner face turns toward us.
+		const innerFace = (b[0] - a[0]) * dy >= (b[1] - a[1]) * dx;
+		if (start > 0 && innerFace) return "";
 		const edge = ([x, y]: Point, length: number) => `${x + length * dx},${y + length * dy}`;
 		return `${edge(a, start)} ${edge(b, start)} ${edge(b, 1)} ${edge(a, 1)}`;
 	}
@@ -38,6 +92,7 @@ function useFlap(a: Point, b: Point, inward: Point, angle: MotionValue<number>) 
 
 export default function GarageWidget({ copy = false }: { copy?: boolean }) {
 	const reduced = useReducedMotion();
+	const [open, setOpen] = useState(false);
 	const box = useRef<SVGSVGElement>(null);
 	const visible = useInView(box);
 	const float = useRef<AnimationPlaybackControls | null>(null);
@@ -101,6 +156,7 @@ export default function GarageWidget({ copy = false }: { copy?: boolean }) {
 	function fold(link: HTMLAnchorElement) {
 		if (reduced) return;
 		const opening = link.matches(":hover, :focus-visible");
+		setOpen(opening);
 		if (opening) {
 			float.current?.pause();
 			shake.current?.complete();
@@ -136,45 +192,52 @@ export default function GarageWidget({ copy = false }: { copy?: boolean }) {
 				className="pointer-events-none relative size-56 select-none"
 				aria-hidden="true"
 			>
-				<div className="absolute inset-x-10 top-16 bottom-16 rotate-6 rounded-xl shadow-[0_12px_30px_16px_rgba(42,35,29,0.2),0_0_8px_8px_rgba(122,122,122,0.2)]" />
-				{/* The box's lower edge sits at 80% of the padded viewBox. */}
-				<svg
-					ref={box}
-					aria-hidden="true"
-					viewBox="0 0 224 224"
-					className="relative size-full origin-[50%_80%] overflow-visible"
+				<motion.div
+					className="relative size-full"
+					animate={{ scale: open ? 1.1 : 1, rotate: open ? 8 : 0 }}
+					transition={{ type: "spring", visualDuration: 0.25, bounce: 0.5 }}
 				>
-					<g fill="white" stroke="white" strokeWidth="12" strokeLinejoin="round">
-						<path d="M23 73 66 39 196 52 201 151 158 185 28 172Z" />
-						<motion.polygon points={front.points} />
-						<motion.polygon points={back.points} />
-					</g>
-					<path d="M23 73 66 39 196 52 153 86Z" fill="#87552c" />
-					<path d="M23 73 66 39 68 78Z" fill="#754622" />
-					<g transform="matrix(.384 -.304 .045 .884 153 86)">
-						<rect width="112" height="112" fill="#be8c51" />
-						<image href={cardboard.src} width="112" height="112" opacity=".22" />
-						<path d="M40 0H72V38L67 36 64 39 60 37 43 40 40 38Z" fill="#ffe4b4" />
-						<path
-							transform="translate(60 64) scale(1.5)"
-							d="M1 20h22v2H1zM1 8l5-8 5 8H8v10H4V8zm12 0 5-8 5 8h-3v10h-4V8z"
-						/>
-					</g>
-					<g transform="matrix(.855 .0855 .045 .884 23 73)">
-						<rect width="152" height="112" fill="#eac78a" />
-						<image
-							href={cardboard.src}
-							width="152"
-							height="112"
-							preserveAspectRatio="xMidYMid slice"
-							opacity=".18"
-						/>
-					</g>
-					<motion.polygon points={back.points} fill="#f0d59a" />
-					<motion.polygon points={back.tape} fill="#f9eac3" />
-					<motion.polygon points={front.points} fill="#f0d59a" />
-					<motion.polygon points={front.tape} fill="#f9eac3" />
-				</svg>
+					<div className="absolute inset-x-10 top-16 bottom-16 rotate-6 rounded-xl shadow-[0_12px_30px_16px_rgba(42,35,29,0.2),0_0_8px_8px_rgba(122,122,122,0.2)]" />
+					{/* The box's lower edge sits at 80% of the padded viewBox. */}
+					<svg
+						ref={box}
+						aria-hidden="true"
+						viewBox="0 0 224 224"
+						className="relative size-full origin-[50%_80%] overflow-visible"
+					>
+						<g fill="white" stroke="white" strokeWidth="12" strokeLinejoin="round">
+							<path d="M23 73 66 39 196 52 201 151 158 185 28 172Z" />
+							<motion.polygon points={front.points} />
+							<motion.polygon points={back.points} />
+						</g>
+						<path d="M23 73 66 39 196 52 153 86Z" fill="#87552c" />
+						<path d="M23 73 66 39 68 78Z" fill="#754622" />
+						<g transform="matrix(.384 -.304 .045 .884 153 86)">
+							<rect width="112" height="112" fill="#be8c51" />
+							<image href={cardboard.src} width="112" height="112" opacity=".22" />
+							<path d="M40 0H72V38L67 36 64 39 60 37 43 40 40 38Z" fill="#ffe4b4" />
+							<path
+								transform="translate(60 64) scale(1.5)"
+								d="M1 20h22v2H1zM1 8l5-8 5 8H8v10H4V8zm12 0 5-8 5 8h-3v10h-4V8z"
+							/>
+						</g>
+						<g transform="matrix(.855 .0855 .045 .884 23 73)">
+							<rect width="152" height="112" fill="#eac78a" />
+							<image
+								href={cardboard.src}
+								width="152"
+								height="112"
+								preserveAspectRatio="xMidYMid slice"
+								opacity=".18"
+							/>
+						</g>
+						<motion.polygon points={back.points} fill="#f0d59a" />
+						<motion.polygon points={back.tape} fill="#f9eac3" />
+						<AnimatePresence>{open && visible && <BoxGlow />}</AnimatePresence>
+						<motion.polygon points={front.points} fill="#f0d59a" />
+						<motion.polygon points={front.tape} fill="#f9eac3" />
+					</svg>
+				</motion.div>
 			</div>
 		</a>
 	);
