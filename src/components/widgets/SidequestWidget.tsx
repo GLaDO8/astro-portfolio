@@ -25,35 +25,35 @@ const tools = [
 	{
 		src: pencil,
 		className: "left-8 top-29 z-20 w-23",
-		shadow: "0.4px 1px 0.8px",
+		shadow: "0.6px 1.5px 1px rgb(0 0 0 / 55%)",
 		rest: { x: 0, y: 0, rotate: 50 },
 		hover: { x: -24, y: -12, rotate: 42 },
 	},
 	{
 		src: callipers,
 		className: "left-12 top-21 z-30 w-32",
-		shadow: "0.6px 1.5px 1.2px",
+		shadow: "1px 2.5px 1.6px rgb(0 0 0 / 58%)",
 		rest: { x: 0, y: 0, rotate: 75 },
 		hover: { x: -8, y: -36, rotate: 80 },
 	},
 	{
 		src: hammer,
 		className: "left-26 top-22 z-20 w-31",
-		shadow: "1px 2.5px 1.8px",
+		shadow: "1.8px 4.5px 2.4px rgb(0 0 0 / 64%)",
 		rest: { x: 0, y: 0, rotate: 109 },
 		hover: { x: 24, y: -28, rotate: 95 },
 	},
 	{
 		src: sdcard,
 		className: "left-36 top-45 z-30 w-5",
-		shadow: "0.2px 0.5px 0.4px",
+		shadow: "0.25px 0.6px 0.45px rgb(0 0 0 / 48%)",
 		rest: { x: 0, y: 0, rotate: 8 },
 		hover: { x: 26, y: -20, rotate: 2 },
 	},
 	{
 		src: rpi,
 		className: "left-17 top-41 z-30 w-16",
-		shadow: "0.8px 2px 1.5px",
+		shadow: "1.4px 3.5px 2px rgb(0 0 0 / 62%)",
 		rest: { x: 0, y: 0, rotate: -8 },
 		hover: { x: -10, y: -8, rotate: -16 },
 	},
@@ -77,8 +77,8 @@ export default function SidequestWidget() {
 		}
 
 		function schedule() {
-			const delay = 4 + Math.random() * 4;
-			if (Math.random() < 0.5) {
+			const delay = 1 + Math.random() * 2;
+			if (Math.random() < 0.25) {
 				// Roll across the pencil's local axis until it taps the calipers.
 				idle.current = animate(roll, [0, -18, 1.5, -0.5, 0], {
 					delay,
@@ -154,7 +154,7 @@ export default function SidequestWidget() {
 					key={tool.src.src}
 					className={cn("pointer-events-none absolute select-none", tool.className)}
 					style={{
-						filter: `drop-shadow(0 0.5px 0.7px rgb(0 0 0 / 75%)) drop-shadow(${tool.shadow} rgb(0 0 0 / 42%))`,
+						filter: `drop-shadow(0 0.6px 0.85px rgb(0 0 0 / 82%)) drop-shadow(${tool.shadow})`,
 					}}
 				>
 					<motion.div
