@@ -112,7 +112,7 @@ export default function SidequestWidget() {
 	return (
 		<motion.div
 			ref={widget}
-			className="relative h-70 w-64 shrink-0 cursor-pointer [zoom:0.73]"
+			className="widget-surface relative h-70 w-64 shrink-0 cursor-pointer [--widget-scale:0.73] [zoom:var(--widget-scale)]"
 			initial="rest"
 			animate="rest"
 			whileHover={shouldReduceMotion ? undefined : "hover"}
@@ -131,18 +131,20 @@ export default function SidequestWidget() {
 				className="absolute left-6 top-8 z-10 w-52 origin-center -rotate-7"
 				variants={{
 					rest: { scale: 1 },
-					hover: { scale: 1.04, rotate: 3 },
+					hover: { scale: 1.1, rotate: 8 },
 				}}
 				transition={toolTransition}
 			>
-				<img
-					src={mat}
-					alt=""
-					width={208}
-					height={208}
-					className="h-auto w-full rounded-3xl shadow-[0_12px_30px_rgba(42,35,29,0.2),0_0_4px_rgba(122,122,122,0.2)]"
-					draggable={false}
-				/>
+				<div className="widget-frame widget-shadow">
+					<img
+						src={mat}
+						alt=""
+						width={208}
+						height={208}
+						className="widget-art h-auto w-full"
+						draggable={false}
+					/>
+				</div>
 				<p className="absolute -bottom-9 inset-x-0 z-40 text-center font-sans text-lg font-semibold text-primary">
 					Sidequests
 				</p>

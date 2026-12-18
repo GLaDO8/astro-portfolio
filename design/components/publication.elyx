@@ -1,0 +1,55 @@
+import "design/tokens/colors.elyx" as theme
+
+export publication = frame {
+  left: 0px,
+  top: 0px,
+  width: 579px,
+  layout: {
+    stack: {justify-content: .space-between, align-items: .end, item-gap: 16px}
+  },
+  children: [title, year],
+
+  title = text {
+    fill: theme.color.primary,
+    contents: "Publication title",
+    font-size: 20,
+    font-family: "Commissioner",
+    font-style: "Medium",
+    line-height: 1.12,
+    letter-spacing: -3%
+  }
+
+  year = text {
+    fill: theme.color.secondary,
+    contents: "2025",
+    font-size: 18,
+    font-family: "Recursive",
+    font-style: "Mono Linear Medium",
+    line-height: 1
+  }
+}
+
+export sectionTitle = text {
+  left: 0px,
+  top: 80px,
+  fill: theme.color.secondary,
+  contents: "Section",
+  font-size: 18,
+  font-family: "Commissioner",
+  font-style: "Medium",
+  line-height: 1,
+  letter-spacing: -3%
+}
+
+export paragraph = text {
+  left: 0px,
+  top: 148px,
+  width: 579px,
+  fill: theme.color.primary,
+  contents: "Body copy",
+  font-size: 20,
+  font-family: "Commissioner",
+  font-style: "Medium",
+  line-height: 1.7,
+  letter-spacing: -2%
+}

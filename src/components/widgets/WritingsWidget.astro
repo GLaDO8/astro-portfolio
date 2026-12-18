@@ -1,0 +1,202 @@
+---
+import { spring } from "motion";
+
+// Use the Music widget's hover spring for the CSS transform.
+const hoverSpring = spring({ keyframes: [0, 1], visualDuration: 0.22, bounce: 0.35 }).toString();
+---
+
+<a href="/writings" class="block no-underline" aria-label="Open writings" data-folder-idle>
+    <div data-home-widget>
+        <div class="folder widget-surface relative h-70 w-64 rotate-6 select-none [--widget-scale:0.73] [zoom:var(--widget-scale)]" style={{ "--hover-spring": hoverSpring }}>
+            <svg class="absolute size-0" aria-hidden="true">
+                <defs>
+                    <linearGradient id="folder-back" x2="0" y2="1">
+                        <stop stop-color="#6741c7" />
+                        <stop offset=".16" stop-color="#48239d" />
+                        <stop offset="1" stop-color="#32166e" />
+                    </linearGradient>
+                    <linearGradient id="folder-face" x2=".14" y2="1">
+                        <stop stop-color="#a689ff" />
+                        <stop offset=".38" stop-color="#8957f4" />
+                        <stop offset=".76" stop-color="#7c3aed" />
+                        <stop offset="1" stop-color="#642acc" />
+                    </linearGradient>
+                    <linearGradient id="folder-rim" x2="0" y2="1">
+                        <stop stop-color="white" stop-opacity=".46" />
+                        <stop offset=".38" stop-color="#ede5ff" stop-opacity=".24" />
+                        <stop offset=".8" stop-color="#c6acff" stop-opacity="0" />
+                    </linearGradient>
+                    <linearGradient id="sheet" x2=".22" y2="1">
+                        <stop stop-color="#fff" />
+                        <stop offset="1" stop-color="#dfdbef" />
+                    </linearGradient>
+                    <linearGradient id="curl" x1="0" y1="1" x2=".55" y2=".45">
+                        <stop stop-color="#eceaf3" />
+                        <stop offset=".55" stop-color="#fff" />
+                        <stop offset="1" stop-color="#faf9fe" />
+                    </linearGradient>
+                    <filter id="curl-shadow" x="-60%" y="-40%" width="220%" height="220%">
+                        <feDropShadow dx="-1.5" dy="2.5" stdDeviation="3.6" flood-color="#30274d" flood-opacity=".18" />
+                    </filter>
+                    <g id="markdown-file">
+                        <path d="M-40 0H18Q23 0 27 4L45 22Q49 26 49 31V140Q49 149 40 149H-40Q-49 149-49 140V9Q-49 0-40 0Z"
+                            fill="url(#sheet)" stroke="#d8d5e4" />
+                        <text x="-39" y="23" fill="#655a80" font-size="17" font-weight="650" class="font-mono">.md</text>
+                        <path d="M-36 35H12M-36 45H35M-36 55H6M16 55H31M-36 65H22"
+                            fill="none" stroke="#d2cede" stroke-width="4" stroke-linecap="round" />
+                        <path d="M20 0.5C23 2 22 13 21 24Q20.8 27 24 26.5C35 25.5 46 25 48.5 28
+                            Q47 24 44.5 21.5L27 4Q23.5 1 20 0.5Z" fill="url(#curl)" filter="url(#curl-shadow)" />
+                    </g>
+                    <rect id="folder-rear" x="21" y="59" width="214" height="170" rx="8" />
+                    <path id="folder-front" d="M19 95H118Q126 95 131 101L147 121Q152 127 161 127H237
+                        C243 127 247 131 246 137L237 224Q236 232 228 232H27Q19 232 18 224L10 105
+                        C9.5 99 13 95 19 95Z" />
+                    <clipPath id="folder-pocket" clipPathUnits="objectBoundingBox">
+                        <use href="#folder-front" transform={`scale(${1 / 256} ${1 / 240})`} />
+                    </clipPath>
+                </defs>
+            </svg>
+            <!-- Paint both white edges behind the lining so the seam stays purple. -->
+            <div class="widget-shadow absolute inset-x-0 top-0 h-60" aria-hidden="true">
+                <svg viewBox="0 0 256 240" class="flap rear">
+                    <use href="#folder-rear" fill="white" class="widget-outline" />
+                </svg>
+                <svg viewBox="0 0 256 240" class="flap front">
+                    <use href="#folder-front" fill="#381979" class="widget-outline" paint-order="stroke" />
+                </svg>
+                <svg viewBox="0 0 256 240" class="flap rear">
+                    <use href="#folder-rear" fill="url(#folder-back)" />
+                </svg>
+            </div>
+            <svg viewBox="0 0 256 240" class="relative w-full overflow-visible" aria-hidden="true">
+                <g id="folder-files">
+                    <g class="file middle"><use href="#markdown-file" /></g>
+                    <g class="file left"><use href="#markdown-file" /></g>
+                    <g class="file right"><use href="#markdown-file" /></g>
+                </g>
+            </svg>
+            <!-- Blur the moving sheets directly. Keep the rim outside the blur's clip. -->
+            <div class="flap front" aria-hidden="true">
+                <div class="pocket absolute inset-0"></div>
+                <svg viewBox="0 0 256 240" class="relative w-full">
+                    <use href="#folder-front" fill="url(#folder-face)" fill-opacity=".82"
+                        stroke="#48169a" stroke-opacity=".32" stroke-width="1" />
+                    <use href="#folder-front" y="1" fill="none" stroke="url(#folder-rim)" stroke-width="1.5" />
+                </svg>
+            </div>
+            <p class="absolute inset-x-0 top-62 text-center font-sans text-lg font-semibold text-primary">
+                Writings
+            </p>
+        </div>
+    </div>
+</a>
+
+<script>
+    document.addEventListener("astro:page-load", () => {
+        const folder = document.querySelector<HTMLElement>("[data-folder-idle]");
+        if (!folder) return;
+
+        const schedule = (next: "pages" | "flaps") => {
+            folder.style.setProperty("--pause", `${1.6 + Math.random() * 1.2}s`);
+            folder.dataset.folderIdle = next;
+        };
+
+        // The right sheet finishes last. Pausing on hover also delays the next motion.
+        folder.querySelector(".right use")?.addEventListener("animationend", () => schedule("flaps"));
+        folder.querySelector("div.front")?.addEventListener("animationend", () => schedule("pages"));
+        folder.dataset.folderIdle = "pages";
+    });
+</script>
+
+<style>
+    .flap {
+        position: absolute;
+        inset: 0 0 auto;
+        width: 100%;
+        aspect-ratio: 256 / 240;
+        transform-origin: 50% calc(100% - 0.5rem);
+    }
+
+    .front {
+        --open: perspective(64rem) rotateX(-34deg);
+        --lift: .91;
+    }
+
+    .rear {
+        --open: perspective(64rem) rotateX(10deg) scaleY(1.1);
+        --lift: 1.045;
+    }
+
+    .pocket {
+        clip-path: url(#folder-pocket);
+        backdrop-filter: blur(5px);
+    }
+
+    .file {
+        filter: drop-shadow(0 3px 4px rgb(33 15 68 / 23%));
+        transform: var(--rest);
+    }
+
+    .left {
+        --rest: translate(77px, 50px) rotate(-12deg);
+        --fan: translate(45px, 14px) rotate(-28deg);
+        --delay: 0s;
+    }
+
+    .middle {
+        --rest: translate(137px, 14px) rotate(-2deg);
+        --fan: translate(131px, -20px) rotate(-5deg);
+        --delay: 95ms;
+    }
+
+    .right {
+        --rest: translate(175px, 57px) rotate(10deg);
+        --fan: translate(209px, 22px) rotate(24deg);
+        --delay: 190ms;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .folder {
+            transition: transform var(--hover-spring);
+        }
+
+        .file, .flap {
+            transition: transform 420ms cubic-bezier(.22, 1.35, .36, 1);
+        }
+
+        [data-folder-idle="flaps"] .flap {
+            animation: flex-folder 420ms ease-in-out var(--pause, 1.4s);
+        }
+
+        [data-folder-idle="pages"] .file use {
+            animation: peek 408ms ease-out calc(var(--pause, 1.4s) + var(--delay));
+        }
+
+        a:is(:hover, :focus-visible) .folder {
+            transform: rotate(-6deg) scale(1.1);
+        }
+
+        a:is(:hover, :focus-visible) .file {
+            transform: var(--fan);
+        }
+
+        a:is(:hover, :focus-visible) .flap {
+            transform: var(--open);
+        }
+
+        a:is(:hover, :focus-visible) :is(.file use, .flap) {
+            animation-play-state: paused;
+        }
+    }
+
+    @keyframes flex-folder {
+        0%, 100% { scale: 1; }
+        39% { scale: 1 var(--lift); }
+    }
+
+    @keyframes peek {
+        0%, 100% { transform: translateY(0); }
+        33.33% { transform: translateY(-12px); animation-timing-function: ease-in-out; }
+        75% { transform: translateY(1px); }
+    }
+</style>

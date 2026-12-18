@@ -12,7 +12,6 @@ const result = await build({
 	plugins: [tailwindcss()],
 	build: {
 		write: false,
-		cssCodeSplit: false,
 		cssMinify: false,
 		rolldownOptions: {
 			input: fileURLToPath(new URL("../src/styles/global.css", import.meta.url)),

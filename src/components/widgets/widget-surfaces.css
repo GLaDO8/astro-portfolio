@@ -1,0 +1,38 @@
+/* Compensate for each drawing's local scale, leaving the responsive strip zoom
+   and hover animation free to scale the finished object. */
+.widget-surface {
+	--widget-unit: calc(1px / var(--widget-scale, 1));
+	--widget-edge: calc(5.25 * var(--widget-unit));
+	--widget-radius: calc(11 * var(--widget-unit));
+	--widget-inner-radius: calc(var(--widget-radius) - var(--widget-edge));
+}
+
+/* Prints and record sleeves have nearly square, cut-paper corners. */
+.widget-print {
+	--widget-radius: calc(2 * var(--widget-unit));
+	--widget-inner-radius: var(--widget-unit);
+}
+
+/* Cast one shadow from the white backing, separate from shadows within the artwork. */
+.widget-shadow {
+	filter: drop-shadow(0 var(--widget-unit) calc(2 * var(--widget-unit)) rgb(42 35 29 / 14%))
+		drop-shadow(0 calc(10 * var(--widget-unit)) calc(12 * var(--widget-unit)) rgb(42 35 29 / 17%));
+}
+
+.widget-frame {
+	padding: var(--widget-edge);
+	border-radius: var(--widget-radius);
+	background: white;
+}
+
+.widget-art {
+	overflow: hidden;
+	border-radius: var(--widget-inner-radius);
+}
+
+/* The artwork covers the inner half of the centered SVG stroke. */
+.widget-outline {
+	stroke: white;
+	stroke-width: calc(2 * var(--widget-edge));
+	stroke-linejoin: round;
+}

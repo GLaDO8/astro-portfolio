@@ -8,6 +8,8 @@ import MusicWidget from "./MusicWidget";
 import PhotoFrameWidget from "./PhotoFrameWidget";
 import SidequestWidget from "./SidequestWidget";
 import SnapsWidget from "./SnapsWidget";
+import WritingsWidget from "./WritingsWidget.astro";
+import "./widget-surfaces.css";
 
 interface Props {
 	songData: SongData;
@@ -127,12 +129,13 @@ const gallery = await Promise.all(
         </div>
     </div>
 
-    <div class="-mt-8 flex justify-center [zoom:0.9] sm:[zoom:0.78] md:contents md:[zoom:1]">
+    <div class="-mt-8 flex justify-center [zoom:0.8] min-[360px]:[zoom:0.9] sm:[zoom:0.78] md:contents md:[zoom:1]">
         <a href="/sidequests" class="block no-underline" aria-label="Open sidequests">
             <div data-home-widget>
                 <SidequestWidget client:visible />
             </div>
         </a>
+        <WritingsWidget />
     </div>
 </section>
 

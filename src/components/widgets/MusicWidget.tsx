@@ -525,26 +525,21 @@ export default function MusicWidget({ songData }: Props) {
 					whileHover="hover"
 					variants={vinylVariantParent}
 					ref={recordRef}
-					className="group absolute top-2 left-0 h-36 w-44 origin-top-left scale-125 "
+					className="widget-surface widget-print group absolute top-2 left-0 h-36 w-44 origin-top-left scale-125 [--widget-scale:1.375]"
 				>
-					{/*fake rectangle shadow*/}
-					<div className="pointer-events-none absolute left-0 top-1 z-0 h-[6.8rem] w-[6.8rem] rotate-[-3deg]">
-						<div className="absolute inset-[2.5%] rounded-[1px] shadow-[0_12px_30px_3px_rgba(42,35,29,0.2),0_0_4px_3px_rgba(122,122,122,0.2)]" />
+					{/* Trace the opaque parts of the sleeve and record as a single white backing. */}
+					<div className="widget-shadow pointer-events-none absolute inset-0">
+						<div className="absolute left-0 top-1 size-[6.8rem] -rotate-3">
+							<div className="absolute inset-[calc(2.7%_-_var(--widget-edge))] rounded-(--widget-radius) bg-white" />
+						</div>
+						<motion.div
+							variants={vinylVariantChild}
+							transition={{ type: "spring", visualDuration: 0.25, bounce: 0.5 }}
+							className="absolute -top-1 left-9 size-30"
+						>
+							<div className="absolute inset-[calc(13.3%_-_var(--widget-edge))] rounded-full bg-white" />
+						</motion.div>
 					</div>
-
-					{/*fake rectangle border*/}
-					<div className="pointer-events-none absolute left-0 top-1 z-10 h-[6.8rem] w-[6.8rem] rotate-[-3deg]">
-						<div className="absolute inset-[2.5%] rounded-[1px] bg-white shadow-[0_0_0_4px_white]" />
-					</div>
-
-					{/*fake circle shadow*/}
-					<motion.div
-						variants={vinylVariantChild}
-						transition={{ type: "spring", visualDuration: 0.25, bounce: 0.5 }}
-						className="pointer-events-none absolute -top-1 left-9 z-0 size-30"
-					>
-						<div className="absolute inset-[13%] rounded-full shadow-[4px_4px_30px_3px_rgba(42,35,29,0.15),-4px_0_4px_3px_rgba(122,122,122,0.2)]" />
-					</motion.div>
 
 					{/*vinyl composite*/}
 					<motion.div
@@ -552,8 +547,6 @@ export default function MusicWidget({ songData }: Props) {
 						transition={{ type: "spring", visualDuration: 0.25, bounce: 0.5 }}
 						className="absolute -top-1 left-9 z-20 size-30"
 					>
-						{/*fake circle border*/}
-						<div className="pointer-events-none absolute inset-[13%] rounded-full bg-white shadow-[0_0_0_4px_white]" />
 						<div
 							ref={recordSurfaceRef}
 							className={cn(
@@ -629,22 +622,24 @@ export default function MusicWidget({ songData }: Props) {
 							aria-hidden="true"
 							className="pointer-events-none absolute top-[10%] right-[4%] bottom-[13%] w-3 translate-x-full bg-linear-to-r from-black/35 via-black/15 via-40% to-transparent mask-y-from-85% mask-y-to-100%"
 						/>
-						<div className="absolute inset-0 z-0 mask-[url(/sleeve.webp)] mask-center mask-no-repeat mask-size-[100%_100%]">
+						<div className="absolute inset-0 [clip-path:inset(2.7%_round_var(--widget-inner-radius))]">
+							<div className="absolute inset-0 z-0 mask-[url(/sleeve.webp)] mask-center mask-no-repeat mask-size-[100%_100%]">
+								<img
+									src={albumArt}
+									alt=""
+									className="absolute top-1/2 left-1/2 h-[96%] w-[96%] -translate-x-1/2 -translate-y-1/2 rotate-0 object-cover"
+									draggable={false}
+								/>
+							</div>
+							{/* Push the texture's dark gray base to black so screen only adds the wear. */}
 							<img
-								src={albumArt}
+								src="/sleeve.webp"
 								alt=""
-								className="absolute top-1/2 left-1/2 h-[96%] w-[96%] -translate-x-1/2 -translate-y-1/2 rotate-0 object-cover"
+								aria-hidden="true"
+								className="pointer-events-none absolute inset-0 z-20 h-full w-full object-cover contrast-145 mix-blend-screen opacity-70"
 								draggable={false}
 							/>
 						</div>
-						{/* Push the texture's dark gray base to black so screen only adds the wear. */}
-						<img
-							src="/sleeve.webp"
-							alt=""
-							aria-hidden="true"
-							className="pointer-events-none absolute inset-0 z-20 h-full w-full object-cover contrast-145 mix-blend-screen opacity-70"
-							draggable={false}
-						/>
 						{canPlayPreview ? (
 							<button
 								type="button"

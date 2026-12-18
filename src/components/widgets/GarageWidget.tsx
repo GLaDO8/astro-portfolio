@@ -197,7 +197,6 @@ export default function GarageWidget({ copy = false }: { copy?: boolean }) {
 					animate={{ scale: open ? 1.1 : 1, rotate: open ? 8 : 0 }}
 					transition={{ type: "spring", visualDuration: 0.25, bounce: 0.5 }}
 				>
-					<div className="absolute inset-x-10 top-16 bottom-16 rotate-6 rounded-xl shadow-[0_12px_30px_16px_rgba(42,35,29,0.2),0_0_8px_8px_rgba(122,122,122,0.2)]" />
 					{/* The box's lower edge sits at 80% of the padded viewBox. */}
 					<svg
 						ref={box}
@@ -205,7 +204,13 @@ export default function GarageWidget({ copy = false }: { copy?: boolean }) {
 						viewBox="0 0 224 224"
 						className="relative size-full origin-[50%_80%] overflow-visible"
 					>
-						<g fill="white" stroke="white" strokeWidth="12" strokeLinejoin="round">
+						<g
+							className="widget-surface widget-shadow"
+							fill="white"
+							stroke="white"
+							strokeWidth="12"
+							strokeLinejoin="round"
+						>
 							<path d="M23 73 66 39 196 52 201 151 158 185 28 172Z" />
 							<motion.polygon points={front.points} />
 							<motion.polygon points={back.points} />

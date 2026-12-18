@@ -1,0 +1,8 @@
+export color = tokens {
+  warm-50: rgb(95.6856%, 96.078%, 94.1169%),
+  warm-500: rgb(47.8442%, 44.3139%, 37.2543%),
+  warm-900: rgb(16.4717%, 13.7256%, 11.3722%),
+  beige: warm-50,
+  primary: warm-900,
+  secondary: warm-500
+}

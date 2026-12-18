@@ -1,0 +1,941 @@
+use "src/assets/fonts/ZillaSlab-SemiBoldItalic.woff2"
+use "src/assets/fonts/ZillaSlab-BoldItalic.woff2"
+
+import "design/tokens/colors.elyx" as theme
+import "design/components/publication.elyx" as pub
+import "src/components/HeroSection.tsx" as intro
+import "src/components/widgets/GarageWidget.tsx" as sale
+import "design/assets/portrait.webp" as portraitArt
+import "design/assets/music.webp" as musicArt
+import "design/assets/snaps.webp" as rollArt
+import "design/assets/sidequests.webp" as sidequestArt
+import "design/assets/musicSleeve.webp" as coverArt
+import "src/assets/widgets/music-bubble.svg" as messageArt
+import "public/record content.webp" as vinylArt
+import "src/assets/widgets/play.svg" as playGlyph
+import "public/sleeve.webp" as sleeveWear
+import "design/assets/musicBurst.svg" as burstArt
+import "public/vinyl-wear.webp" as vinylWear
+
+home = frame {
+  meta: {code: "src/pages/index.astro", route: "/"},
+  left: 0px,
+  top: 0px,
+  width: 1440px,
+  layout: {stack: {direction: .column, align-items: .center, item-gap: 48px}},
+  fill: theme.color.beige,
+  overflow: .clip,
+  padding-bottom: 80px,
+  children: [widgets, hero, bio, projects, writings],
+
+  widgets = frame {
+    meta: {code: "src/components/widgets/HomeWidgetStrip.astro"},
+    width: 1440px,
+    height: 723.55px,
+    children: [portrait, music, garage, snaps, layer1],
+
+    portrait = asset {
+      meta: {
+        code: "src/components/widgets/PhotoFrameWidget.tsx#PhotoFrameWidget"
+      },
+      left: 42px,
+      top: 86px,
+      width: 344px,
+      height: 336px,
+      contents: portraitArt
+    }
+
+    music = asset {
+      meta: {code: "src/components/widgets/MusicWidget.tsx#MusicWidget"},
+      left: 360px,
+      top: 30px,
+      width: 400px,
+      height: 396px,
+      contents: musicArt
+    }
+
+    garage = frame {
+      left: 777.125px,
+      top: 102.5px,
+      width: 224px,
+      height: 224px,
+      transform: [1.242, 0, 0, 0, 1.242, 0],
+      filter: {type: .color-controls, brightness: 0.075, saturation: 1.22},
+      children: box,
+
+      box = frame : sale.GarageWidget {
+        width: 224px,
+        height: 224px
+      }
+    }
+
+    snaps = asset {
+      meta: {code: "src/components/widgets/SnapsWidget.tsx#SnapsWidget"},
+      left: 1080px,
+      top: 64px,
+      width: 306px,
+      height: 336px,
+      contents: rollArt
+    }
+  }
+
+  sidequests = asset {
+    meta: {code: "src/components/widgets/SidequestWidget.tsx#SidequestWidget"},
+    left: 0px,
+    top: 0px,
+    width: 320px,
+    height: 316px,
+    contents: sidequestArt
+  }
+
+  hero = frame : intro.HeroSection {
+    width: 100%,
+    height: 220px
+  }
+
+  bio = frame {
+    width: 579px,
+    layout: {stack: {direction: .column, item-gap: 34px}},
+    padding-top: 20px,
+    children: [introText, experience, education, interests],
+
+    introText = text : pub.paragraph {
+      width: 100%,
+      contents: "I embody the idea that you can learn anything in due time and operate as a high-functioning generalist, a sensemaker and a problem solver who happens to be good at design."
+    }
+
+    experience = text : pub.paragraph {
+      width: 100%,
+      contents: "I've worked on and beyond the visible interface of products across domains like ed-tech, data and enterprise sales. Previously Sr. Product Designer at Wayground, where I worked on AI creator tools for teachers. Before that, I built a context-aware SQL editor at Atlan. Find all my past roles here.",
+      subrange[0].font-style: "SemiBold",
+      subrange[0].range: [151, 160],
+      subrange[0].underline: .single,
+      subrange[1].font-style: "SemiBold",
+      subrange[1].range: [262, 267],
+      subrange[1].underline: .single,
+      subrange[2].font-style: "SemiBold",
+      subrange[2].range: [292, 296],
+      subrange[2].underline: .single
+    }
+
+    education = text : pub.paragraph {
+      width: 100%,
+      contents: "I come from a diverse background in data science and Human Computer Interaction, and wrote my thesis in collaboration with the HCI lab at the University of Gothenburg.",
+      subrange[0].font-style: "SemiBold",
+      subrange[0].range: [142, 166],
+      subrange[0].underline: .single
+    }
+
+    interests = text : pub.paragraph {
+      width: 100%,
+      contents: "My recent rabbitholes have been about mycology, Jungian psychology, contemporary jazz and muscle building."
+    }
+  }
+
+  projects = frame {
+    width: 579px,
+    layout: {stack: {direction: .column, item-gap: 24px}},
+    padding-top: 40px,
+    children: [heading, entries],
+
+    heading = text : pub.sectionTitle {
+      contents: "Select projects"
+    }
+
+    entries = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: 20px}},
+      children: [labelling, hotText, whistle],
+
+      labelling = frame : pub.publication {
+        meta: {href: "/work/labelling"},
+        width: 100%,
+
+        title {
+          contents: "Using LLMs for creating labeling questions"
+        }
+
+        year {
+          contents: "2025"
+        }
+      }
+
+      hotText = frame : pub.publication {
+        meta: {href: "/work/hot-text"},
+        width: 100%,
+
+        title {
+          contents: "Making state test prep playful with Hot text"
+        }
+
+        year {
+          contents: "2024"
+        }
+      }
+
+      whistle = frame : pub.publication {
+        meta: {href: "/work/one-more-whistle"},
+        width: 100%,
+
+        title {
+          contents: "Are we using pressure cookers right?"
+        }
+
+        year {
+          contents: "2020"
+        }
+      }
+    }
+  }
+
+  writings = frame {
+    width: 579px,
+    layout: {stack: {direction: .column, item-gap: 24px}},
+    padding-top: 16px,
+    children: [heading, entries],
+
+    heading = text : pub.sectionTitle {
+      contents: "Writings"
+    }
+
+    entries = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: 20px}},
+      children: [kombucha, lockdown, healthcare],
+
+      kombucha = frame : pub.publication {
+        meta: {href: "/writings/mossant-kombucha"},
+        width: 100%,
+
+        title {
+          contents: "Trying Mossant's Kombucha"
+        }
+
+        year {
+          contents: "2023"
+        }
+      }
+
+      lockdown = frame : pub.publication {
+        meta: {href: "/writings/notes-from-lockdown"},
+        width: 100%,
+
+        title {
+          contents: "Notes from the lockdown"
+        }
+
+        year {
+          contents: "2020"
+        }
+      }
+
+      healthcare = frame : pub.publication {
+        meta: {href: "/writings/ge-healthcare-precision-challenge"},
+        width: 100%,
+
+        title {
+          contents: "GE Healthcare precision challenge"
+        }
+
+        year {
+          contents: "2019"
+        }
+      }
+    }
+  }
+
+  layer1 = frame {
+    left: 56px,
+    top: 436px,
+    layout: {stack: {justify-content: .center, align-items: .center}},
+    children: sidequests
+  }
+}
+
+musicRefine = frame {
+  left: 1728px,
+  top: 30px,
+  width: 400px,
+  height: 396px,
+  fill: theme.color.beige,
+  overflow: .clip,
+  children: [record, jacket, message, caption],
+
+  record = frame {
+    meta: {action: "Drag to scratch the spinning record"},
+    left: 158px,
+    top: 87px,
+    width: 186px,
+    height: 186px,
+    fill: .white,
+    shadow: [
+      {
+        drop-shadow: {
+          color: opacity(theme.color.primary, 17%),
+          offset: point(4px, 10px),
+          blur-radius: 24px
+        }
+      },
+      {
+        drop-shadow: {
+          color: opacity(theme.color.primary, 9%),
+          offset: point(1px, 2px),
+          blur-radius: 5px
+        }
+      }
+    ],
+    corner-radius: 93px,
+    children: [grooves, label],
+
+    grooves = shape {
+      left: 7px,
+      top: 7px,
+      width: 172px,
+      height: 172px,
+      fill: [
+        {image: {ref: vinylArt, sizing: {scale: 0.23, offset: [0px, 0px]}}},
+        {
+          angular-gradient: {
+            at: point(50%, 50%),
+            angle: 0deg,
+            stops: [
+              stop(0%, rgb(100%, 100%, 100%, 0%)),
+              stop(9%, rgb(100%, 100%, 100%, 21.9608%)),
+              stop(17%, rgb(100%, 100%, 100%, 0%)),
+              stop(52%, rgb(100%, 100%, 100%, 0%)),
+              stop(59%, rgb(100%, 100%, 100%, 13.7255%)),
+              stop(66%, rgb(100%, 100%, 100%, 0%)),
+              stop(100%, rgb(100%, 100%, 100%, 0%))
+            ]
+          }
+        }
+      ],
+      type: .ellipse
+    }
+
+    label = shape {
+      left: 61px,
+      top: 61px,
+      width: 64px,
+      height: 64px,
+      fill: {image: {ref: coverArt}},
+      type: .ellipse
+    }
+  }
+
+  jacket = frame {
+    left: 60px,
+    top: 88px,
+    width: 200px,
+    height: 200px,
+    transform: [0.9962, 0.0872, 0, -0.0872, 0.9962, 0],
+    fill: .white,
+    shadow: [
+      {
+        drop-shadow: {
+          color: opacity(theme.color.primary, 20%),
+          offset: point(0px, 12px),
+          blur-radius: 26px
+        }
+      },
+      {
+        drop-shadow: {
+          color: opacity(theme.color.primary, 12%),
+          offset: point(1px, 2px),
+          blur-radius: 5px
+        }
+      }
+    ],
+    corner-radius: 6px,
+    children: [cover, wear, playPreview],
+
+    cover = frame {
+      left: 8px,
+      top: 8px,
+      width: 184px,
+      height: 184px,
+      fill: {image: {ref: coverArt}},
+      corner-radius: 3px
+    }
+
+    wear = asset {
+      left: 5px,
+      top: 5px,
+      width: 190px,
+      height: 190px,
+      opacity: 0.28,
+      mix-blend-mode: .screen,
+      contents: sleeveWear
+    }
+
+    playPreview = frame {
+      meta: {action: "Toggle preview", label: "Play Let Me Be Me preview"},
+      right: 20px,
+      bottom: 20px,
+      width: 40px,
+      height: 40px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      fill: .white,
+      shadow: {
+        drop-shadow: {
+          color: opacity(theme.color.primary, 24%),
+          offset: point(0px, 2px),
+          blur-radius: 6px
+        }
+      },
+      corner-radius: 20px,
+      children: glyph,
+
+      glyph = asset {
+        width: 28px,
+        height: 28px,
+        fill: theme.color.primary,
+        contents: playGlyph
+      }
+    }
+  }
+
+  message = frame {
+    left: 119px,
+    top: 43px,
+    width: 196px,
+    height: 56px,
+    transform: [0.9976, -0.0698, 0, 0.0698, 0.9976, 0],
+    children: [shade, bubble, note],
+
+    bubble = asset {
+      width: 196px,
+      height: 56px,
+      contents: messageArt
+    }
+
+    note = text : pub.sectionTitle {
+      width: 196px,
+      height: 46px,
+      contents: "Current obsession!",
+      font-size: 19,
+      align: .center,
+      vertical-align: .center,
+      fill[0].color: .white
+    }
+  }
+
+  caption = frame {
+    left: 40px,
+    top: 310px,
+    width: 320px,
+    layout: {stack: {direction: .column, align-items: .center, item-gap: 5px}},
+    children: [title, artist],
+
+    title = text : pub.sectionTitle {
+      contents: "Let Me Be Me",
+      font-size: 21,
+      font-style: "Bold",
+      line-height: 1.12,
+      fill[0].color: theme.color.primary
+    }
+
+    artist = text : pub.sectionTitle {
+      contents: "The Other People Place",
+      font-size: 16,
+      line-height: 1.2,
+      letter-spacing: -2%
+    }
+  }
+
+  shade = frame {
+    left: 1px,
+    top: 1px,
+    width: 194px,
+    height: 46px,
+    fill: rgb(12.549%, 48.6275%, 89.0196%),
+    shadow: [
+      {
+        drop-shadow: {
+          color: rgb(8.6275%, 14.902%, 33.3333%, 21.1765%),
+          offset: point(0px, 8px),
+          blur-radius: 12px
+        }
+      },
+      {
+        drop-shadow: {
+          color: rgb(8.6275%, 14.902%, 33.3333%, 12.9412%),
+          offset: point(0px, 2px),
+          blur-radius: 3px
+        }
+      }
+    ],
+    corner-radius: 24px
+  }
+}
+
+musicRethink = frame {
+  left: 2208px,
+  top: 30px,
+  width: 400px,
+  height: 396px,
+  fill: theme.color.beige,
+  overflow: .clip,
+  children: [record, print, message],
+
+  record = frame {
+    meta: {action: "Drag to scratch the spinning record"},
+    left: 102px,
+    top: 27px,
+    width: 220px,
+    height: 220px,
+    fill: .white,
+    shadow: [
+      {
+        drop-shadow: {
+          color: opacity(theme.color.primary, 18%),
+          offset: point(2px, 8px),
+          blur-radius: 20px
+        }
+      },
+      {
+        drop-shadow: {
+          color: opacity(theme.color.primary, 10%),
+          offset: point(0px, 2px),
+          blur-radius: 6px
+        }
+      }
+    ],
+    corner-radius: 110px,
+    children: [grooves, label, hole],
+
+    grooves = shape {
+      left: 6px,
+      top: 6px,
+      width: 208px,
+      height: 208px,
+      fill: [
+        {image: {ref: vinylArt, sizing: {scale: 0.2775, offset: [0px, 0px]}}},
+        {
+          angular-gradient: {
+            at: point(50%, 50%),
+            angle: 0deg,
+            stops: [
+              stop(0%, rgb(100%, 100%, 100%, 0%)),
+              stop(9%, rgb(100%, 100%, 100%, 25.8824%)),
+              stop(16%, rgb(100%, 100%, 100%, 0%)),
+              stop(72%, rgb(100%, 100%, 100%, 0%)),
+              stop(86%, rgb(100%, 100%, 100%, 12.1569%)),
+              stop(96%, rgb(100%, 100%, 100%, 0%))
+            ]
+          }
+        }
+      ],
+      type: .ellipse
+    }
+
+    label = shape {
+      left: 68px,
+      top: 68px,
+      width: 84px,
+      height: 84px,
+      transform: [0.9397, 0.342, 0, -0.342, 0.9397, 0],
+      fill: {image: {ref: coverArt}},
+      type: .ellipse
+    }
+
+    hole = shape {
+      left: 105px,
+      top: 105px,
+      width: 10px,
+      height: 10px,
+      fill: theme.color.beige,
+      type: .ellipse
+    }
+  }
+
+  print = frame {
+    left: 70px,
+    top: 116px,
+    width: 260px,
+    transform: [0.9976, -0.0698, 0, 0.0698, 0.9976, 0],
+    layout: {stack: {direction: .column, item-gap: 12px}},
+    fill: .white,
+    shadow: [
+      {
+        drop-shadow: {
+          color: opacity(theme.color.primary, 19%),
+          offset: point(0px, 14px),
+          blur-radius: 25px
+        }
+      },
+      {
+        drop-shadow: {
+          color: opacity(theme.color.primary, 12%),
+          offset: point(0px, 2px),
+          blur-radius: 5px
+        }
+      }
+    ],
+    corner-radius: 5px,
+    padding: [10px, 10px, 14px],
+    children: [cover, controls],
+
+    cover = frame {
+      width: 100%,
+      height: 152px,
+      fill: {
+        image: {
+          ref: coverArt,
+          sizing: {scale: 0.3897, offset: [0px, -6.8205px]}
+        }
+      },
+      corner-radius: 2px
+    }
+
+    controls = frame {
+      width: 100%,
+      layout: {stack: {justify-content: .space-between, align-items: .center}},
+      padding: [0px, 4px],
+      children: [caption, playPreview],
+
+      caption = frame {
+        layout: {stack: {direction: .column, item-gap: 4px}},
+        children: [title, artist],
+
+        title = text : pub.sectionTitle {
+          contents: "Let Me Be Me",
+          font-size: 22,
+          font-style: "Bold",
+          line-height: 1.1,
+          fill[0].color: theme.color.primary
+        }
+
+        artist = text : pub.sectionTitle {
+          contents: "The Other People Place",
+          font-size: 15,
+          line-height: 1.2,
+          letter-spacing: -2%
+        }
+      }
+
+      playPreview = frame {
+        meta: {action: "Toggle preview", label: "Play Let Me Be Me preview"},
+        width: 44px,
+        height: 44px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        fill: {
+          linear-gradient: {
+            angle: 180deg,
+            stops: [
+              stop(0%, rgb(31.3726%, 63.1373%, 95.2941%)),
+              stop(100%, rgb(12.549%, 48.6275%, 89.0196%))
+            ]
+          }
+        },
+        shadow: {
+          drop-shadow: {
+            color: rgb(8.6275%, 14.902%, 33.3333%, 14.902%),
+            offset: point(0px, 3px),
+            blur-radius: 5px
+          }
+        },
+        corner-radius: 22px,
+        children: glyph,
+
+        glyph = asset {
+          width: 32px,
+          height: 32px,
+          fill: .white,
+          contents: playGlyph
+        }
+      }
+    }
+  }
+
+  message = frame {
+    left: 35px,
+    top: 101px,
+    width: 176px,
+    height: 42px,
+    transform: [0.9877, 0.1564, 0, -0.1564, 0.9877, 0],
+    layout: {stack: {justify-content: .center, align-items: .center}},
+    fill: {
+      linear-gradient: {
+        from: point(0%, 0%),
+        to: point(100%, 100%),
+        stops: [
+          stop(0%, rgb(100%, 92.549%, 50.9804%)),
+          stop(50%, rgb(100%, 95.6863%, 61.5686%)),
+          stop(100%, rgb(100%, 90.5882%, 46.6667%))
+        ]
+      }
+    },
+    shadow: [
+      {
+        drop-shadow: {
+          color: rgb(21.5686%, 13.3333%, 6.2745%, 20%),
+          offset: point(0px, 4px),
+          blur-radius: 5px
+        }
+      },
+      {
+        drop-shadow: {
+          color: rgb(21.5686%, 13.3333%, 6.2745%, 14.902%),
+          offset: point(0px, 1px),
+          blur-radius: 1px
+        }
+      }
+    ],
+    children: note,
+
+    note = text {
+      fill: theme.color.primary,
+      contents: "Current obsession!",
+      font-size: 20,
+      font-family: "Zilla Slab",
+      font-style: "SemiBold Italic",
+      letter-spacing: -2%
+    }
+  }
+}
+
+musicBold = frame {
+  left: 2688px,
+  top: 30px,
+  width: 400px,
+  height: 396px,
+  fill: theme.color.beige,
+  overflow: .clip,
+  children: [record, playPreview, caption, message],
+
+  record = frame {
+    meta: {action: "Drag to scratch the spinning record"},
+    left: 43px,
+    top: 36px,
+    width: 304px,
+    height: 304px,
+    fill: .white,
+    shadow: [
+      {
+        drop-shadow: {
+          color: opacity(theme.color.primary, 22%),
+          offset: point(0px, 14px),
+          blur-radius: 24px
+        }
+      },
+      {
+        drop-shadow: {
+          color: opacity(theme.color.primary, 15%),
+          offset: point(1px, 2px),
+          blur-radius: 6px
+        }
+      }
+    ],
+    corner-radius: 152px,
+    children: [grooves, scuffs, runout, label],
+
+    grooves = shape {
+      left: 6px,
+      top: 6px,
+      width: 292px,
+      height: 292px,
+      fill: [
+        {image: {ref: vinylArt, sizing: {scale: 0.389, offset: [0px, 0px]}}},
+        {
+          angular-gradient: {
+            at: point(50%, 50%),
+            angle: 0deg,
+            stops: [
+              stop(0%, rgb(83.5294%, 89.4118%, 100%, 0%)),
+              stop(10%, rgb(83.5294%, 89.4118%, 100%, 0%)),
+              stop(16%, rgb(83.5294%, 89.4118%, 100%, 25.8824%)),
+              stop(21%, rgb(83.5294%, 89.4118%, 100%, 3.1373%)),
+              stop(23%, rgb(83.5294%, 89.4118%, 100%, 7.8431%)),
+              stop(31%, rgb(83.5294%, 89.4118%, 100%, 0%)),
+              stop(55%, rgb(83.5294%, 89.4118%, 100%, 0%)),
+              stop(64%, rgb(83.5294%, 89.4118%, 100%, 18.0392%)),
+              stop(72%, rgb(83.5294%, 89.4118%, 100%, 0%)),
+              stop(83%, rgb(83.5294%, 89.4118%, 100%, 0%)),
+              stop(88%, rgb(83.5294%, 89.4118%, 100%, 30.1961%)),
+              stop(93%, rgb(83.5294%, 89.4118%, 100%, 2.3529%)),
+              stop(96%, rgb(83.5294%, 89.4118%, 100%, 7.8431%)),
+              stop(100%, rgb(83.5294%, 89.4118%, 100%, 0%))
+            ]
+          }
+        }
+      ],
+      type: .ellipse
+    }
+
+    scuffs = asset {
+      left: -43px,
+      top: -43px,
+      width: 390px,
+      height: 390px,
+      opacity: 0.28,
+      contents: vinylWear
+    }
+
+    runout = shape {
+      left: 63px,
+      top: 63px,
+      width: 178px,
+      height: 178px,
+      border: rgb(100%, 100%, 100%, 28.2353%),
+      type: .ellipse
+    }
+
+    label = shape {
+      left: 70px,
+      top: 70px,
+      width: 164px,
+      height: 164px,
+      transform: [0.9925, 0.1219, 0, -0.1219, 0.9925, 0],
+      fill: {image: {ref: coverArt}},
+      border: {color: rgb(100%, 37.6471%, 15.6863%), width: 4px},
+      type: .ellipse
+    }
+  }
+
+  playPreview = frame {
+    meta: {action: "Toggle preview", label: "Play Let Me Be Me preview"},
+    left: 249px,
+    top: 166px,
+    width: 60px,
+    height: 60px,
+    layout: {stack: {justify-content: .center, align-items: .center}},
+    fill: rgb(100%, 37.6471%, 15.6863%),
+    border: {color: .white, width: 4px},
+    shadow: {
+      drop-shadow: {
+        color: rgb(7.451%, 5.8824%, 4.7059%, 30.1961%),
+        offset: point(1px, 4px),
+        blur-radius: 6px
+      }
+    },
+    corner-radius: 30px,
+    children: glyph,
+
+    glyph = asset {
+      width: 42px,
+      height: 42px,
+      fill: .white,
+      contents: playGlyph
+    }
+  }
+
+  caption = frame {
+    left: 40px,
+    top: 255px,
+    width: 304px,
+    height: 102px,
+    transform: [0.9925, 0.1219, 0, -0.1219, 0.9925, 0],
+    children: [artistStrip, titleStrip],
+
+    artistStrip = frame {
+      left: 46px,
+      top: 57px,
+      width: 212px,
+      height: 42px,
+      transform: [0.9994, -0.0349, 0, 0.0349, 0.9994, 0],
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      fill: rgb(100%, 97.6471%, 90.5882%),
+      shadow: {
+        drop-shadow: {
+          color: rgb(11.7647%, 4.3137%, 0.7843%, 21.9608%),
+          offset: point(0px, 4px),
+          blur-radius: 6px
+        }
+      },
+      padding-top: 6px,
+      children: artist,
+
+      artist = text : pub.sectionTitle {
+        contents: "The Other People Place",
+        font-size: 17,
+        font-style: "SemiBold",
+        letter-spacing: -1%,
+        fill[0].color: theme.color.primary
+      }
+    }
+
+    titleStrip = frame {
+      left: 8px,
+      top: 0px,
+      width: 288px,
+      height: 60px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      fill: rgb(100%, 37.6471%, 15.6863%),
+      shadow: [
+        {
+          drop-shadow: {
+            color: rgb(9.8039%, 5.098%, 0%, 20%),
+            offset: point(0px, 5px),
+            blur-radius: 6px
+          }
+        },
+        {
+          drop-shadow: {
+            color: rgb(9.8039%, 5.098%, 0%, 21.9608%),
+            offset: point(0px, 1px),
+            blur-radius: 2px
+          }
+        }
+      ],
+      padding-bottom: 4px,
+      children: title,
+
+      title = text {
+        fill: rgb(9.0196%, 8.2353%, 7.0588%),
+        contents: "Let Me Be Me",
+        font-size: 42,
+        font-family: "Commissioner",
+        font-style: "Black",
+        line-height: 1,
+        letter-spacing: -1.5%
+      }
+    }
+  }
+
+  message = frame {
+    left: 250px,
+    top: 22px,
+    width: 126px,
+    height: 126px,
+    transform: [0.9781, -0.2079, 0, 0.2079, 0.9781, 0],
+    children: [shade, sticker, note],
+
+    shade = shape {
+      left: 8px,
+      top: 8px,
+      width: 110px,
+      height: 110px,
+      fill: rgb(9.4118%, 7.0588%, 5.098%, 40%),
+      shadow: {
+        drop-shadow: {
+          color: rgb(9.4118%, 7.0588%, 5.098%, 33.3333%),
+          offset: point(0px, 5px),
+          blur-radius: 8px
+        }
+      },
+      type: .ellipse
+    }
+
+    sticker = asset {
+      width: 126px,
+      height: 126px,
+      fill: rgb(95.6863%, 100%, 39.2157%),
+      contents: burstArt
+    }
+
+    note = text {
+      width: 126px,
+      height: 126px,
+      fill: rgb(9.0196%, 8.2353%, 7.0588%),
+      contents: "Current\nobsession!",
+      font-size: 21,
+      font-family: "Zilla Slab",
+      font-style: "Bold Italic",
+      line-height: 0.95,
+      letter-spacing: -3%,
+      align: .center,
+      vertical-align: .center
+    }
+  }
+}
