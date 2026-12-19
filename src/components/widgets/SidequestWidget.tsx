@@ -145,9 +145,6 @@ export default function SidequestWidget() {
 						draggable={false}
 					/>
 				</div>
-				<p className="absolute -bottom-9 inset-x-0 z-40 text-center font-sans text-lg font-semibold text-primary">
-					Sidequests
-				</p>
 			</motion.div>
 
 			{/* Keep the light direction fixed while the tools rotate. */}

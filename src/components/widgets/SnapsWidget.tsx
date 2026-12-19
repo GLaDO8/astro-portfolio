@@ -189,9 +189,6 @@ export default function SnapsWidget({ gallery }: { gallery: Photo[] }) {
 							</noscript>
 						)}
 					</div>
-					{index === 2 ? (
-						<p className="absolute -bottom-8 right-2 font-sans text-sm font-semibold">Photo roll</p>
-					) : null}
 				</motion.div>
 			))}
 		</motion.div>

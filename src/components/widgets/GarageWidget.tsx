@@ -13,6 +13,9 @@ import {
 import { useEffect, useId, useRef, useState } from "react";
 // Cardboard 004 (CC0), https://ambientcg.com/view?id=Cardboard004
 import cardboard from "@/assets/widgets/cardboard.webp";
+import fragile from "@/assets/widgets/garage/fragile.svg?url";
+import smiley from "@/assets/widgets/garage/smiley.svg?url";
+import superSale from "@/assets/widgets/garage/super-sale.svg?url";
 
 const rim = {
 	frontLeft: [23, 73],
@@ -234,6 +237,30 @@ export default function GarageWidget({ copy = false }: { copy?: boolean }) {
 								height="112"
 								preserveAspectRatio="xMidYMid slice"
 								opacity=".18"
+							/>
+							<image
+								href={superSale}
+								x="6"
+								y="4"
+								width="64"
+								height="64"
+								transform="rotate(-5 38 36)"
+							/>
+							<image
+								href={fragile}
+								x="14"
+								y="71"
+								width="55"
+								height="35.5"
+								transform="rotate(6 41.5 88.75)"
+							/>
+							<image
+								href={smiley}
+								x="94"
+								y="54"
+								width="38"
+								height="38"
+								transform="rotate(13 113 73)"
 							/>
 						</g>
 						<motion.polygon points={back.points} fill="#f0d59a" />
