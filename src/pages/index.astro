@@ -1,26 +1,10 @@
 ---
 import HeroSection from "@/components/HeroSection";
-import HomeWidgetStrip from "@/components/widgets/HomeWidgetStrip.astro";
+import WidgetGrid from "@/components/widgets/WidgetGrid.astro";
 import Page from "@/layouts/Page.astro";
-import { getPublications } from "@/lib/publications";
 import { getSongData } from "@/lib/widgetConfig";
 
-const homeTextColumn = "col-span-full md:col-span-10 md:col-start-2 lg:col-span-10 lg:col-start-4";
-const homeWidgetColumn =
-	"col-span-full md:col-span-10 md:col-start-2 lg:col-span-12 lg:col-start-3";
 const songData = await getSongData();
-const homeStudyOrder = ["labelling", "hot-text", "one-more-whistle"];
-const publications = await getPublications();
-const studies = publications
-	.filter((study) => study.kind === "case-study" && homeStudyOrder.includes(study.id))
-	.sort((a, b) => homeStudyOrder.indexOf(a.id) - homeStudyOrder.indexOf(b.id));
-const writings = publications.filter((item) => item.kind === "writing");
-const homeDescriptionLinkClass =
-	"font-semibold underline decoration-2 decoration-dotted underline-offset-3 transition-opacity hover:opacity-75";
-const workReleaseYears = {
-	labelling: 2025,
-	"hot-text": 2024,
-} as const;
 
 const jsonLd = {
 	"@context": "https://schema.org",
@@ -49,139 +33,11 @@ const jsonLd = {
     title="Shreyas Gupta — Designer"
     description="Design engineer & serial hobbyist."
     bodyClass="bg-beige"
-    class="bg-beige gap-y-4 md:gap-y-12"
+    class="bg-beige gap-y-9 max-md:pb-10 md:gap-y-24 md:pt-28"
     seo={{ jsonLd }}
 >
-    <div class:list={[homeWidgetColumn, "min-w-0 md:pt-20"]}>
-        <HomeWidgetStrip songData={songData} />
+    <div class="col-span-full min-w-0">
+        <WidgetGrid songData={songData} />
     </div>
-
-    <div class:list={[homeTextColumn, "flex min-w-0 flex-col items-center gap-9"]}>
-        <HeroSection client:visible />
-
-        <div
-            class="text-pretty font-sans text-lg leading-[1.7] font-medium tracking-[-0.02em] text-primary md:text-xl md:px-24 pt-8"
-        >
-            <p class="text-pretty">
-                I embody the idea that you can learn anything in due time and operate as a
-                high-functioning generalist, a sensemaker and a problem solver who happens
-                to be good at design.
-            </p>
-            <br />
-
-            <p class="text-pretty">
-                I've worked on and beyond the visible interface of products across domains
-                like ed-tech, data and enterprise sales. Previously Sr. Product Designer
-                at <a
-                    href="https://wayground.com/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class={homeDescriptionLinkClass}>Wayground</a
-                >, where I worked on AI creator tools for teachers. Before that, I built a
-                context-aware SQL editor at{" "}
-                <a
-                    href="https://atlan.com/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class={homeDescriptionLinkClass}>Atlan</a
-                >. Find all my past roles <a
-                    href="https://www.linkedin.com/in/shreyas-gupta/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class={homeDescriptionLinkClass}>here</a
-                >.
-            </p>
-            <br />
-            <p class="text-pretty">
-                I come from a diverse background in data science and Human Computer
-                Interaction, and wrote my thesis in collaboration with the HCI lab at the{" "}
-                <a
-                    href="https://www.gu.se/en"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class={homeDescriptionLinkClass}>University of Gothenburg</a
-                >.
-            </p>
-            <br />
-            <p>
-                My recent rabbitholes have been about mycology, Jungian psychology,
-                contemporary jazz and muscle building.
-            </p>
-        </div>
-    </div>
-
-    <section
-        class:list={[homeTextColumn, "min-w-0 pt-10 md:px-24"]}
-        aria-labelledby="work-heading"
-    >
-        <h2
-            id="work-heading"
-            class="font-sans text-base leading-none font-medium tracking-[-0.03em] text-secondary md:text-lg"
-        >
-            Select projects
-        </h2>
-
-        <div class="mt-6 flex flex-col gap-5">
-            {
-                studies.map((study) => {
-                    const year =
-                        workReleaseYears[study.id as keyof typeof workReleaseYears] ??
-                        study.data.date.getFullYear();
-                    const rowClass =
-                        "group flex min-w-0 flex-col gap-2 text-primary no-underline transition-opacity hover:opacity-75 md:flex-row md:items-baseline md:justify-between md:gap-4";
-
-                    return (
-                        <a href={study.href} class={rowClass}>
-                            <h3 class="min-w-0 text-balance font-sans text-base leading-[1.12] font-medium tracking-[-0.03em] text-primary md:text-xl">
-                                {study.data.title}
-                            </h3>
-                            <time
-                                datetime={String(year)}
-                                class="shrink-0 font-mono text-sm leading-none font-medium tracking-normal text-secondary md:text-lg"
-                            >
-                                {year}
-                            </time>
-                        </a>
-                    );
-                })
-            }
-        </div>
-    </section>
-
-    <section
-        class:list={[homeTextColumn, "min-w-0 pt-4 md:px-24"]}
-        aria-labelledby="writings-heading"
-    >
-        <h2
-            id="writings-heading"
-            class="font-sans text-base leading-none font-medium tracking-[-0.03em] text-secondary md:text-lg"
-        >
-            Writings
-        </h2>
-
-        <div class="mt-6 flex flex-col gap-5">
-            {
-                writings.map((writing) => {
-                    const year = writing.data.date.getUTCFullYear();
-
-                    return (
-                        <a
-                            href={writing.href}
-                            class="group flex min-w-0 flex-col gap-2 text-primary no-underline transition-opacity hover:opacity-75 md:flex-row md:items-baseline md:justify-between md:gap-4"
-                        >
-                            <h3 class="min-w-0 text-balance font-sans text-base leading-[1.12] font-medium tracking-[-0.03em] text-primary md:text-xl">
-                                {writing.data.title}
-                            </h3>
-                            <time
-                                datetime={String(year)}
-                                class="shrink-0 font-mono text-sm leading-none font-medium tracking-normal text-secondary md:text-lg"
-                            >
-                                {year}
-                            </time>
-                        </a>
-                    );
-                })
-            }
-        </div>
-    </section>
+    <HeroSection client:visible />
 </Page>

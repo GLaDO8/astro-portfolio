@@ -29,7 +29,7 @@ home = frame {
   children: [widgets, hero, bio, projects, writings],
 
   widgets = frame {
-    meta: {code: "src/components/widgets/HomeWidgetStrip.astro"},
+    meta: {code: "src/components/widgets/WidgetGrid.astro"},
     width: 1440px,
     height: 723.55px,
     children: [portrait, music, garage, snaps, layer1],

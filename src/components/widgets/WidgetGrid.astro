@@ -32,12 +32,12 @@ const gallery = await Promise.all(
 ---
 
 <section
-    data-home-widget-strip
-    class="relative left-1/2 w-screen -translate-x-1/2 overflow-hidden md:left-auto md:grid md:w-full md:translate-x-0 md:grid-cols-[10rem_repeat(3,max-content)] md:items-start md:justify-center md:justify-items-center md:gap-14 md:overflow-visible lg:gap-[clamp(0.75rem,25vw_-_16.75rem,4rem)] 2xl:gap-26"
+    data-widget-grid
+    class="relative left-1/2 w-screen -translate-x-1/2 overflow-hidden md:left-auto md:grid md:w-full md:translate-x-0 md:grid-cols-[10rem_repeat(3,max-content)] md:items-start md:justify-center md:justify-items-center md:gap-x-14 md:gap-y-9 md:overflow-visible"
     aria-label="Personal widgets"
 >
     <div
-        class="home-widget-strip-scroller touch-pan-x overflow-x-auto overflow-y-hidden overscroll-x-contain pt-14 pb-12 md:contents"
+        class="home-widget-scroller touch-pan-x overflow-x-auto overflow-y-hidden overscroll-x-contain pt-14 pb-12 md:contents"
     >
         <div
             data-home-widget-track
@@ -80,7 +80,7 @@ const gallery = await Promise.all(
                 </div>
             </div>
 
-            <div class="ml-12 md:ml-13 shrink-0 rotate-[-7deg]">
+            <div class="ml-12 md:ml-8 shrink-0 rotate-[-7deg]">
                 <div data-home-widget>
                     <MusicWidget songData={songData} client:visible />
                 </div>
@@ -141,16 +141,10 @@ const gallery = await Promise.all(
 
 <style>
 
-    /* Leave room for the tilted photos at both ends of the strip. */
+    /* Scale the four columns together to fit narrower screens. */
     @media (min-width: 48rem) {
-        [data-home-widget-strip] {
-            zoom: calc(var(--strip-multiplier, 1) * min(1.08, tan(atan2(100vw, 65rem))));
-        }
-    }
-
-    @media (min-width: 64rem) {
-        [data-home-widget-strip] {
-            --strip-multiplier: 1.15;
+        [data-widget-grid] {
+            zoom: min(1.24, tan(atan2(100vw, 65rem)));
         }
     }
 
@@ -163,15 +157,15 @@ const gallery = await Promise.all(
         }
     }
 
-    .home-widget-strip-scroller {
+    .home-widget-scroller {
         scrollbar-width: none;
     }
 
-    .home-widget-strip-scroller::-webkit-scrollbar {
+    .home-widget-scroller::-webkit-scrollbar {
         display: none;
     }
 
-    .home-widget-strip-scroller[data-user-interacting="true"] [data-home-widget-track] {
+    .home-widget-scroller[data-user-interacting="true"] [data-home-widget-track] {
         animation-play-state: paused;
     }
 </style>
@@ -225,12 +219,12 @@ const gallery = await Promise.all(
         });
     };
 
-    const strip = document.querySelector<HTMLElement>("[data-home-widget-strip]");
-    const scroller = strip?.querySelector<HTMLElement>(".home-widget-strip-scroller");
-    const track = strip?.querySelector<HTMLElement>("[data-home-widget-track]");
-    const widgets = strip?.querySelectorAll<HTMLElement>("[data-home-widget]") ?? [];
+    const grid = document.querySelector<HTMLElement>("[data-widget-grid]");
+    const scroller = grid?.querySelector<HTMLElement>(".home-widget-scroller");
+    const track = grid?.querySelector<HTMLElement>("[data-home-widget-track]");
+    const widgets = grid?.querySelectorAll<HTMLElement>("[data-home-widget]") ?? [];
     const repeatedLinks =
-        strip?.querySelectorAll<HTMLAnchorElement>("[data-home-widget-copy] a[href]") ??
+        grid?.querySelectorAll<HTMLAnchorElement>("[data-home-widget-copy] a[href]") ??
         [];
     let resumeMarqueeTimeout: number | undefined;
     let isWrappingScroll = false;
@@ -239,10 +233,10 @@ const gallery = await Promise.all(
         link.tabIndex = -1;
     }
 
-    const isMobileStrip = () => window.matchMedia("(max-width: 767px)").matches;
+    const isMobileGrid = () => window.matchMedia("(max-width: 767px)").matches;
 
     const getWidgetSetWidth = () => {
-        if (!track || !isMobileStrip()) {
+        if (!track || !isMobileGrid()) {
             return 0;
         }
 
@@ -356,7 +350,7 @@ const gallery = await Promise.all(
     }
 
     const linkedWidgets =
-        strip?.querySelectorAll<HTMLAnchorElement>("a[href]:has([data-home-widget])") ??
+        grid?.querySelectorAll<HTMLAnchorElement>("a[href]:has([data-home-widget])") ??
         [];
 
     for (const link of linkedWidgets) {
