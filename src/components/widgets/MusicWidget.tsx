@@ -466,8 +466,14 @@ export default function MusicWidget({ songData }: Props) {
 
 	return (
 		<motion.div
-			className="group/music relative h-48 w-48 shrink-0 origin-center"
-			whileHover={shouldReduceMotion ? undefined : { rotate: -6, scale: 1.1 }}
+			className="relative h-48 w-48 shrink-0 origin-center"
+			initial="rest"
+			animate="rest"
+			whileHover="hover"
+			variants={{
+				rest: { rotate: 0, scale: 1 },
+				hover: shouldReduceMotion ? {} : { rotate: -6, scale: 1.1 },
+			}}
 			transition={{ type: "spring", visualDuration: 0.22, bounce: 0.35 }}
 		>
 			{canPlayPreview ? (
@@ -680,18 +686,35 @@ export default function MusicWidget({ songData }: Props) {
 
 				<span
 					className={cn(
-						"pointer-events-none absolute -top-4 left-1/2 z-50 -ml-3 -translate-x-1/2 rotate-7 whitespace-nowrap px-4 pt-1.75 pb-2.25 text-sm/5 font-medium tracking-tight text-white drop-shadow-[0_2px_2px_rgb(22_38_85/0.12),0_8px_6px_rgb(22_38_85/0.24)]",
-						"transition-[scale] duration-300 ease-[cubic-bezier(.2,.85,.3,1.18)] group-hover/music:scale-0 group-hover/music:duration-150 group-hover/music:ease-in motion-reduce:transition-none",
+						"pointer-events-none absolute -top-4 left-1/2 z-50 -ml-3 -translate-x-1/2 rotate-7",
 						isRecordVisible && "music-widget-float",
 					)}
 				>
-					<img
-						src={messageBubble}
-						alt=""
-						className="absolute inset-x-0 top-0 -z-10 h-10 w-full"
-						draggable={false}
-					/>
-					Current obsession!
+					<motion.span
+						className="relative block whitespace-nowrap px-4 pt-1.75 pb-2.25 text-sm/5 font-medium tracking-tight text-white drop-shadow-[0_2px_2px_rgb(22_38_85/0.12),0_8px_6px_rgb(22_38_85/0.24)]"
+						variants={{
+							rest: {
+								scale: 1,
+								transition: shouldReduceMotion
+									? { duration: 0 }
+									: { type: "spring", visualDuration: 0.25, bounce: 0.4 },
+							},
+							hover: {
+								scale: 0,
+								transition: shouldReduceMotion
+									? { duration: 0 }
+									: { type: "spring", visualDuration: 0.15, bounce: 0 },
+							},
+						}}
+					>
+						<img
+							src={messageBubble}
+							alt=""
+							className="absolute inset-x-0 top-0 -z-10 h-10 w-full"
+							draggable={false}
+						/>
+						Current obsession!
+					</motion.span>
 				</span>
 			</div>
 

@@ -153,7 +153,7 @@ export default function SnapsWidget({ gallery }: { gallery: Photo[] }) {
 			{polaroids.map((polaroid, index) => (
 				<motion.div
 					key={polaroid.id}
-					className="absolute top-0 right-0 h-[6rem] w-[4.95rem] origin-top-right rounded-[2px] bg-white p-1 shadow-[0_4px_12px_rgba(0,0,0,0.2),0_0_4px_rgba(122,122,122,0.2)] scale-110"
+					className="widget-polaroid-shadow absolute top-0 right-0 h-[6rem] w-[4.95rem] origin-top-right rounded-[2px] bg-white p-1 scale-110"
 					variants={{
 						rest: { ...polaroid.rest, scale: 0.9 },
 						hover: { ...polaroid.hover, scale: 1 },

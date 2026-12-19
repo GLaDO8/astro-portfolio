@@ -19,6 +19,38 @@
 		drop-shadow(0 calc(10 * var(--widget-unit)) calc(12 * var(--widget-unit)) rgb(42 35 29 / 17%));
 }
 
+.widget-polaroid-shadow {
+	box-shadow:
+		0 4px 12px rgb(0 0 0 / 20%),
+		0 0 4px rgb(122 122 122 / 20%);
+}
+
+@media (hover: hover) {
+	/* The garage link handles pointer events for its entire drawing. */
+	:is([data-home-widget], .garage-link):hover .widget-shadow {
+		filter: drop-shadow(
+				0 calc(3 * var(--widget-unit)) calc(4 * var(--widget-unit)) rgb(42 35 29 / 10%)
+			)
+			drop-shadow(0 calc(17 * var(--widget-unit)) calc(19 * var(--widget-unit)) rgb(42 35 29 / 19%));
+	}
+
+	[data-home-widget]:hover .widget-polaroid-shadow {
+		box-shadow:
+			0 10px 20px 2px rgb(0 0 0 / 20%),
+			0 2px 7px rgb(122 122 122 / 14%);
+	}
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+	.widget-shadow {
+		transition: filter 220ms ease-out;
+	}
+
+	.widget-polaroid-shadow {
+		transition: box-shadow 220ms ease-out;
+	}
+}
+
 .widget-frame {
 	padding: var(--widget-edge);
 	border-radius: var(--widget-radius);
