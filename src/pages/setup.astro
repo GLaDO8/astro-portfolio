@@ -26,27 +26,134 @@ import "@/components/widgets/helper/widget-surfaces.css";
 import Page from "@/layouts/Page.astro";
 
 const apps = [
-	{ name: "Hex", icon: hex, detail: "Hex by Anomaly" },
-	{ name: "Tailscale", icon: tailscale },
-	{ name: "SoFTTSeek", icon: softtSeek, detail: "SoFTTSeek for Soulseek" },
-	{ name: "Shapr3D", icon: shapr3d },
-	{ name: "Obsidian", icon: obsidian },
-	{ name: "OpenLogi", icon: openLogi },
-	{ name: "CleanShot X", icon: cleanShot },
-	{ name: "Codex", icon: codex },
-	{ name: "Beeper Desktop", icon: beeper },
-	{ name: "1Password", icon: onePassword },
-	{ name: "Dia", icon: dia, detail: "Dia Browser" },
-	{ name: "Raycast", icon: raycast },
-	{ name: "Rex", icon: rex, detail: "Rex by Superlogical" },
-	{ name: "WhyFi", icon: whyFi },
-	{ name: "Things 3", icon: things },
-	{ name: "Zed", icon: zed },
-	{ name: "Notion Calendar", icon: notionCalendar },
-	{ name: "Typeface", icon: typeface },
-	{ name: "Screen Studio", icon: screenStudio },
-	{ name: "Mp3tag", icon: mp3tag },
-	{ name: "Lunar", icon: lunar },
+	{
+		name: "Hex",
+		icon: hex,
+		description: "The cleanest free speech-to-text app out there, and I’ve tried a dozen.",
+		url: "https://anoma.ly/hex",
+	},
+	{
+		name: "Tailscale",
+		icon: tailscale,
+		description: "Use this with my Pi-hole for ad blocking on all my devices.",
+		url: "https://tailscale.com/",
+	},
+	{
+		name: "SoFTTSeek",
+		icon: softtSeek,
+		description: "Client app for Soulseek, a P2P network for discovering and sharing music.",
+		url: "https://www.softtseek.com/",
+	},
+	{
+		name: "Shapr3D",
+		icon: shapr3d,
+		description: "Super intuitive CAD software for my 3D prints.",
+		url: "https://www.shapr3d.com/",
+	},
+	{
+		name: "Obsidian",
+		icon: obsidian,
+		description: "All my writing happens here. It syncs with my iPhone via iCloud.",
+		url: "https://obsidian.md/",
+	},
+	{
+		name: "OpenLogi",
+		icon: openLogi,
+		description: "Open-source alternative to the bloated Logi Options+ app. Works like a charm.",
+		url: "https://openlogi.org/",
+	},
+	{
+		name: "CleanShot X",
+		icon: cleanShot,
+		description:
+			"If you’re still using macOS’s default screenshot tool, please, for Christ’s sake, try this.",
+		url: "https://cleanshot.com/",
+	},
+	{
+		name: "Codex",
+		icon: codex,
+		description: "My current favourite harness, although I am trying to simplify my AI workflows.",
+		url: "https://openai.com/codex/",
+	},
+	{
+		name: "Beeper Desktop",
+		icon: beeper,
+		description:
+			"One app for all my chats across platforms. Gives me LinkedIn DMs without the slop.",
+		url: "https://www.beeper.com/",
+	},
+	{
+		name: "1Password",
+		icon: onePassword,
+		description: "Loyal user since 2021. I use it alongside my YubiKey hardware keys.",
+		url: "https://1password.com/",
+	},
+	{
+		name: "Dia",
+		icon: dia,
+		description: "Gets a lot of hate, but honestly, it’s just a more polished version of Arc.",
+		url: "https://www.diabrowser.com/",
+	},
+	{
+		name: "Raycast",
+		icon: raycast,
+		description: "First install on a fresh Mac. I also built a bunch of extensions way back.",
+		url: "https://www.raycast.com/",
+	},
+	{
+		name: "Rex",
+		icon: rex,
+		description: "Moved from Ghostty. The multiplexer is very nice.",
+		url: "https://www.superlogical.com/rex",
+	},
+	{
+		name: "WhyFi",
+		icon: whyFi,
+		description: "Indie app I use to diagnose Wi-Fi/DNS problems. Quite handy.",
+		url: "https://whyfi.network/",
+	},
+	{
+		name: "Things 3",
+		icon: things,
+		description: "Been using it on and off. Works for task dumping.",
+		url: "https://culturedcode.com/things/",
+	},
+	{
+		name: "Zed",
+		icon: zed,
+		description: "Most of this website was built in Zed. The ACP agent panel is fantastic.",
+		url: "https://zed.dev/",
+	},
+	{
+		name: "Notion Calendar",
+		icon: notionCalendar,
+		description: "The default calendar was too ugly. I love the shortcuts too.",
+		url: "https://www.notion.com/product/calendar",
+	},
+	{
+		name: "Typeface",
+		icon: typeface,
+		description: "Great for font management.",
+		url: "https://typefaceapp.com/",
+	},
+	{
+		name: "Screen Studio",
+		icon: screenStudio,
+		description: "I have a lifetime license. Works really well for demo videos.",
+		url: "https://screen.studio/",
+	},
+	{
+		name: "Mp3tag",
+		icon: mp3tag,
+		description: "Super helpful for cleaning up MP3 metadata and adding artwork from Discogs.",
+		url: "https://mp3tag.app/",
+	},
+	{
+		name: "Lunar",
+		icon: lunar,
+		description: "Lets me control my monitor brightness via the menu bar.",
+		url: "https://lunar.fyi/",
+	},
 ];
 ---
 
@@ -55,23 +162,125 @@ const apps = [
     description="The tools and products I use, starting with the apps on my Mac."
     bodyClass="bg-beige"
     class="md:pt-17"
-    showNavigation={false}
 >
-    <div class="col-span-full mx-auto w-full max-w-xl font-sans text-primary">
-        <h1 class="sr-only">My setup</h1>
+    <div class="setup col-span-full mx-auto w-full max-w-xl font-sans text-primary">
         <a href="/" data-widget-link="setup" class="mx-auto block w-fit no-underline" aria-label="Back to home">
             <SetupWidget />
         </a>
+        <h1 class="mt-4 text-center text-4xl font-bold leading-[1.15] tracking-[-0.02em] text-balance md:text-5xl md:leading-[1.1] lg:text-6xl">
+            Products I use
+        </h1>
 
-        <section class="mt-8.5">
-            <h2 class="text-xl font-semibold tracking-tight sm:text-2xl">Mac apps I use</h2>
-            <ul class="-mx-2 mt-6 grid grid-cols-5 gap-y-6 sm:mx-0 sm:gap-x-2 sm:gap-y-8">
-                {apps.map(({ name, icon, detail }) => (
-                    <li>
-                        <Image src={icon} width={88} densities={[1, 2, 3]} quality={95} alt={detail ?? name} class="mx-auto h-auto w-full max-w-22" />
-                    </li>
-                ))}
-            </ul>
-        </section>
+        <ul data-app-grid aria-label="Mac apps" class="-mx-2 mt-12 grid grid-cols-5 gap-y-1 sm:grid-cols-7">
+            {apps.map(({ name, icon, description, url }, index) => (
+                <li class="relative">
+                    <a data-app-link href={url} target="_blank" rel="noopener noreferrer"
+                        class="block rounded-2xl" aria-describedby={`app-info-${index}`}>
+                        <Image src={icon} width={88} densities={[1, 2, 3]} quality={95} alt={name} class="mx-auto h-auto w-full max-w-22" />
+                    </a>
+                    <div hidden class="absolute z-10 w-64 max-w-[calc(100vw-2rem)] rounded-2xl bg-white p-4 text-sm shadow-lg ring-1 ring-primary/5">
+                        <div class="flex items-center justify-between gap-2">
+                            <strong class="text-base font-semibold">{name}</strong>
+                            <a href={url} target="_blank" rel="noopener noreferrer"
+                                class="-my-1.5 -mr-2 grid size-9 place-items-center rounded-full text-primary/70 hover:bg-beige hover:text-primary"
+                                aria-label={`Open ${name} website in a new tab`}>
+                                <svg aria-hidden="true" class="size-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M14 3h7v7M21 3 10 14M10 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5" />
+                                </svg>
+                            </a>
+                        </div>
+                        <p id={`app-info-${index}`} class="mt-1 text-primary/75">{description}</p>
+                    </div>
+                </li>
+            ))}
+        </ul>
     </div>
 </Page>
+
+<style>
+    .setup:has([data-active]) :is([data-widget-link], h1, [data-app-link]:not([data-active])) {
+        opacity: 0.35;
+        filter: blur(3px);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .setup :is([data-widget-link], h1, [data-app-link]) {
+            transition: opacity 160ms ease-out, filter 160ms ease-out;
+        }
+    }
+</style>
+
+<script>
+    document.addEventListener("astro:page-load", () => {
+        const grid = document.querySelector<HTMLElement>("[data-app-grid]");
+        if (!grid) return;
+        let active: HTMLAnchorElement | null = null;
+        let hoverTimer = 0;
+
+        function close() {
+            clearTimeout(hoverTimer);
+            if (!active) return;
+            active.removeAttribute("data-active");
+            active.nextElementSibling?.setAttribute("hidden", "");
+            active = null;
+        }
+
+        function show(link: HTMLAnchorElement) {
+            const panel = link.nextElementSibling;
+            if (!(panel instanceof HTMLElement)) return;
+            if (active !== link) close();
+            active = link;
+            link.setAttribute("data-active", "");
+            panel.hidden = false;
+
+            const rect = link.getBoundingClientRect();
+            const width = panel.offsetWidth;
+            const center = rect.left + rect.width / 2;
+            const left = Math.max(16, Math.min(center - width / 2, innerWidth - width - 16));
+            panel.style.left = `${left - rect.left}px`;
+            const above = rect.top > panel.offsetHeight + 12;
+            panel.style.top = above ? "auto" : "100%";
+            panel.style.bottom = above ? "100%" : "auto";
+        }
+
+        for (const link of grid.querySelectorAll<HTMLAnchorElement>("[data-app-link]")) {
+            const item = link.closest("li");
+            if (!item) continue;
+            // Allow diagonal travel to the link across the gap between rows.
+            item.addEventListener("pointerenter", (event) => {
+                if (event.pointerType !== "mouse") return;
+                clearTimeout(hoverTimer);
+                if (active !== link) hoverTimer = window.setTimeout(() => show(link), 90);
+            });
+            item.addEventListener("pointerleave", (event) => {
+                if (event.pointerType !== "mouse") return;
+                clearTimeout(hoverTimer);
+                hoverTimer = window.setTimeout(close, 100);
+            });
+            link.addEventListener("focus", () => {
+                if (link.matches(":focus-visible")) show(link);
+            });
+            item.addEventListener("focusout", (event) => {
+                if (active === link && !item.contains(event.relatedTarget as Node)) close();
+            });
+        }
+
+        const events = new AbortController();
+        const options = { signal: events.signal };
+        document.addEventListener("pointerdown", (event) => {
+            if (!active?.parentElement?.contains(event.target as Node)) close();
+        }, options);
+        document.addEventListener("keydown", (event) => {
+            if (event.key !== "Escape" || !active) return;
+            if (active.parentElement?.contains(document.activeElement)) active.focus();
+            close();
+        }, options);
+        window.addEventListener("resize", () => {
+            if (active) show(active);
+        }, options);
+        document.addEventListener("astro:before-swap", () => {
+            close();
+            events.abort();
+        }, { once: true });
+    });
+</script>

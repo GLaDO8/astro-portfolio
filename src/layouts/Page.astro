@@ -6,8 +6,6 @@ interface Props {
 	description: string;
 	bodyClass?: string;
 	class?: string;
-	navBlurBackground?: string;
-	showNavigation?: boolean;
 	preloadCodeFont?: boolean;
 	seo?: {
 		ogType?: "website" | "article";
@@ -21,16 +19,7 @@ interface Props {
 	};
 }
 
-const {
-	title,
-	description,
-	bodyClass,
-	class: className,
-	navBlurBackground,
-	showNavigation,
-	preloadCodeFont,
-	seo,
-} = Astro.props;
+const { title, description, bodyClass, class: className, preloadCodeFont, seo } = Astro.props;
 const mainClass = [
 	"grid grid-cols-4 md:grid-cols-12 lg:grid-cols-16 gap-x-4 md:gap-x-5 lg:gap-x-6 px-4 pt-8 pb-20 content-start ",
 	className,
@@ -44,8 +33,6 @@ const mainClass = [
     description={description}
     bodyClass={bodyClass}
     mainClass={mainClass}
-    navBlurBackground={navBlurBackground}
-    showNavigation={showNavigation}
     preloadCodeFont={preloadCodeFont}
     seo={seo}
 >

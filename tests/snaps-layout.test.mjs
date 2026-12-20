@@ -19,7 +19,7 @@ test("SnapsLayout uses a full-bleed shell for the photo roll", () => {
 });
 
 test("the photo roll opens without navigation or an intro", () => {
-	assert.match(snapsLayout, /showNavigation=\{false\}/);
+	assert.doesNotMatch(documentLayout + snapsLayout, /<Navbar\b|<nav\b/);
 	assert.doesNotMatch(snapsPage, /<h1|Poetry written with my cameras/);
 	assert.match(snapsPage, /<SnapsGallery/);
 });

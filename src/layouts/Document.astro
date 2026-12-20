@@ -1,7 +1,6 @@
 ---
 import { Font } from "astro:assets";
 import { ClientRouter } from "astro:transitions";
-import Navbar from "@/components/Navbar.astro";
 import SEO from "@/components/SEO.astro";
 import "@/styles/global.css";
 import Analytics from "@vercel/analytics/astro";
@@ -13,10 +12,7 @@ interface Props {
 	description: string;
 	bodyClass?: string;
 	mainClass?: string;
-	navClass?: string;
-	navBlurBackground?: string;
 	constrainShell?: boolean;
-	showNavigation?: boolean;
 	preloadCodeFont?: boolean;
 	seo?: {
 		ogType?: "website" | "article";
@@ -35,10 +31,7 @@ const {
 	description,
 	bodyClass,
 	mainClass,
-	navClass,
-	navBlurBackground,
 	constrainShell = true,
-	showNavigation = Astro.url.pathname !== "/",
 	preloadCodeFont = false,
 	seo = {},
 } = Astro.props;
@@ -82,14 +75,6 @@ const isDev = import.meta.env.DEV;
                     constrainShell && "max-w-7xl",
                 ]}
             >
-                {
-                    showNavigation && (
-                        <Navbar
-                            class={navClass}
-                            blurBackground={navBlurBackground}
-                        />
-                    )
-                }
                 <main
                     id="main-content"
                     class:list={["min-w-0 flex-1", mainClass]}

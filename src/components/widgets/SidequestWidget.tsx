@@ -14,6 +14,7 @@ import hammer from "@/assets/widgets/hammer.webp";
 import pencil from "@/assets/widgets/pencil.webp";
 import rpi from "@/assets/widgets/rpi.webp";
 import sdcard from "@/assets/widgets/sdcard.webp";
+import x100v from "@/assets/widgets/x100v.webp";
 
 const toolTransition = {
 	type: "spring",
@@ -38,17 +39,17 @@ const tools = [
 	},
 	{
 		src: hammer,
-		className: "left-26 top-22 z-20 w-31",
+		className: "left-26 top-20 z-20 w-31",
 		shadow: "1.8px 4.5px 2.4px rgb(0 0 0 / 64%)",
 		rest: { x: 0, y: 0, rotate: 109 },
-		hover: { x: 24, y: -28, rotate: 95 },
+		hover: { x: 24, y: -20, rotate: 95 },
 	},
 	{
 		src: sdcard,
-		className: "left-36 top-45 z-30 w-5",
+		className: "left-48 top-29 z-30 w-5",
 		shadow: "0.25px 0.6px 0.45px rgb(0 0 0 / 48%)",
 		rest: { x: 0, y: 0, rotate: 8 },
-		hover: { x: 26, y: -20, rotate: 2 },
+		hover: { x: 16, y: -8, rotate: 2 },
 	},
 	{
 		src: rpi,
@@ -56,6 +57,13 @@ const tools = [
 		shadow: "1.4px 3.5px 2px rgb(0 0 0 / 62%)",
 		rest: { x: 0, y: 0, rotate: -8 },
 		hover: { x: -10, y: -8, rotate: -16 },
+	},
+	{
+		src: x100v,
+		className: "left-34 top-41 z-30 w-23",
+		shadow: "2px 5px 3px rgb(0 0 0 / 65%)",
+		rest: { x: 0, y: 0, rotate: -6 },
+		hover: { x: 6, y: 5, rotate: 5 },
 	},
 ] as const;
 

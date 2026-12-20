@@ -58,8 +58,6 @@ function hasAny(files, predicate) {
 function matchingTests(files) {
 	const tests = new Set();
 
-	if (files.includes("src/components/Navbar.astro")) tests.add("tests/navbar-shell-class.test.mjs");
-
 	if (
 		hasAny(
 			files,
