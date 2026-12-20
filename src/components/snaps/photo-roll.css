@@ -1,0 +1,156 @@
+:root {
+	--print-edge: clamp(3px, 0.8vw, 12px);
+}
+
+[data-snaps-grid] figure {
+	padding: var(--print-edge);
+}
+
+[data-snaps-grid][data-arranged] {
+	padding: 0;
+}
+
+[data-snaps-grid][data-arranged] figure {
+	position: absolute;
+}
+
+/* Keep outgoing photos sharp until the browser takes its snapshot. */
+html[data-shell-transitions] [data-shell-content][data-page-state]:has([data-opening-roll]) {
+	opacity: 1;
+	filter: none;
+	transform: none;
+	transition: none;
+}
+
+/* The view transition supplies the paper. Capture just the uncropped photo. */
+[data-snaps-grid] figure[data-flying] {
+	padding: 0;
+	box-shadow: none;
+	border-radius: 0;
+	scale: none;
+}
+
+[data-collecting] [data-polaroid]:nth-child(1) {
+	view-transition-name: var(--card-0, none);
+}
+[data-collecting] [data-polaroid]:nth-child(2) {
+	view-transition-name: var(--card-1, none);
+}
+[data-collecting] [data-polaroid]:nth-child(3) {
+	view-transition-name: var(--card-2, none);
+}
+
+::view-transition-group(stack-0),
+::view-transition-group(roll-0) {
+	--order: 0;
+}
+::view-transition-group(stack-1),
+::view-transition-group(roll-1) {
+	--order: 1;
+}
+::view-transition-group(stack-2),
+::view-transition-group(roll-2) {
+	--order: 2;
+}
+
+/* Gallery paint order can differ from the destination stack: back, left, front. */
+::view-transition-group(stack-0),
+::view-transition-group(stack-1),
+::view-transition-group(stack-2) {
+	z-index: calc(var(--order) + 1);
+}
+
+::view-transition-group(stack-0),
+::view-transition-group(stack-1),
+::view-transition-group(stack-2),
+::view-transition-group(roll-0),
+::view-transition-group(roll-1),
+::view-transition-group(roll-2) {
+	--delay: calc(var(--order) * 60ms);
+	--flight: 500ms;
+	--tape-fade: 60ms;
+	--ease: cubic-bezier(0.38, 0, 0.16, 1);
+	animation-duration: var(--flight);
+	animation-delay: var(--delay);
+	animation-fill-mode: both;
+	animation-timing-function: var(--ease);
+}
+
+/* Keep the original Polaroid intact while it waits for its turn. */
+::view-transition-old(roll-0),
+::view-transition-old(roll-1),
+::view-transition-old(roll-2) {
+	height: 100%;
+	animation: lift-polaroid var(--tape-fade) ease-in-out var(--delay) both;
+	z-index: 1;
+}
+
+@keyframes lift-polaroid {
+	from {
+		opacity: 1;
+	}
+	to {
+		opacity: 0;
+	}
+}
+
+::view-transition-old(stack-0),
+::view-transition-old(stack-1),
+::view-transition-old(stack-2),
+::view-transition-new(roll-0),
+::view-transition-new(roll-1),
+::view-transition-new(roll-2) {
+	box-sizing: border-box;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	overflow: clip;
+	overflow-clip-margin: content-box;
+	background: white;
+	border-radius: 2px;
+	animation:
+		open-print var(--flight) var(--ease) var(--delay) both,
+		reveal-print 0s var(--delay) backwards;
+}
+
+/* Reverse the paper animation, mirroring its easing to track the group. */
+::view-transition-old(stack-0),
+::view-transition-old(stack-1),
+::view-transition-old(stack-2) {
+	animation: open-print var(--flight) cubic-bezier(0.84, 0, 0.62, 1) var(--delay) reverse both;
+}
+
+::view-transition-new(stack-0),
+::view-transition-new(stack-1),
+::view-transition-new(stack-2) {
+	height: 100%;
+	animation: reveal-print var(--tape-fade) ease-in-out
+		calc(var(--delay) + var(--flight) - var(--tape-fade)) both;
+}
+
+@keyframes open-print {
+	from {
+		padding: var(--roll-edge) var(--roll-edge) var(--roll-bottom);
+		box-shadow:
+			0 4px 12px rgb(0 0 0 / 20%),
+			0 0 4px rgb(122 122 122 / 20%);
+	}
+	to {
+		padding: var(--print-edge);
+		box-shadow:
+			0 0 2px #a7a7a740,
+			0 2px 6px 2px #7a7a7a40;
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	[data-arranged="widget"] figure:nth-child(n + 4) {
+		animation: reveal-print 190ms ease-out 400ms backwards;
+	}
+}
+
+@keyframes reveal-print {
+	from {
+		opacity: 0;
+	}
+}

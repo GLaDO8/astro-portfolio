@@ -10,6 +10,7 @@ import SidequestWidget from "./SidequestWidget";
 import SnapsWidget from "./SnapsWidget";
 import WritingsWidget from "./WritingsWidget.astro";
 import "./widget-surfaces.css";
+import "../snaps/photo-roll.css";
 
 interface Props {
 	songData: SongData;
@@ -26,7 +27,7 @@ const gallery = await Promise.all(
 			fit: "cover",
 			format: "webp",
 		});
-		return { src: thumbnail.src, location: city || country };
+		return { id: src, src: thumbnail.src, location: city || country };
 	}),
 );
 ---
@@ -140,7 +141,6 @@ const gallery = await Promise.all(
 </section>
 
 <style>
-
     /* Scale the four columns together to fit narrower screens. */
     @media (min-width: 48rem) {
         [data-widget-grid] {
@@ -165,15 +165,19 @@ const gallery = await Promise.all(
         display: none;
     }
 
-    .home-widget-scroller[data-user-interacting="true"] [data-home-widget-track] {
+    .home-widget-scroller[data-user-interacting="true"] [data-home-widget-track],
+    [data-home-widget-track]:has([data-collecting]) {
         animation-play-state: paused;
     }
 </style>
 
 <script>
+    import { prepareRoll } from "@/components/snaps/photoRoll";
     import { defineSound, ensureReady, type SoundDefinition } from "@web-kits/audio";
     import { animate } from "motion/mini";
     import { spring, stagger } from "motion";
+
+    document.addEventListener("astro:before-preparation", prepareRoll);
 
     const widgetHoverSound = {
         source: { type: "sine", frequency: { start: 500, end: 880 } },
@@ -323,11 +327,11 @@ const gallery = await Promise.all(
     );
     scroller?.addEventListener("focusin", pauseMarquee);
     scroller?.addEventListener("focusout", resumeMarqueeAfterIdle);
-    centerLoopScroll();
+    if (!grid?.querySelector("[data-roll-photos]")) centerLoopScroll();
     window.addEventListener("resize", centerLoopScroll);
 
     animate(
-        widgets,
+        Array.from(widgets).filter((widget) => !widget.closest("[data-roll-photos]")),
         { opacity: [0, 1], transform: ["scale(0.001)", "scale(1)"] },
         {
             delay: stagger(0.09),

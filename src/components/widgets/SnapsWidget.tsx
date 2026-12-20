@@ -17,7 +17,7 @@ const shuffleInterval = 6000;
 const gatherDuration = 300;
 const staggerSeconds = 0.06;
 
-type Photo = { src: string; location: string };
+type Photo = { id?: string; src: string; location: string };
 
 const polaroids = [
 	{
@@ -40,9 +40,13 @@ const polaroids = [
 	},
 ] as const;
 
-function pickPhotos(gallery: Photo[], current: Photo[]) {
+function pickPhotos(gallery: Photo[], current: Photo[], preferred: string[] = []) {
 	const pool = gallery.filter((photo) => !current.includes(photo));
-	return polaroids.map(() => pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+	return polaroids.map((_, index) => {
+		const match =
+			index < preferred.length ? pool.findIndex((photo) => photo.id === preferred[index]) : -1;
+		return pool.splice(match >= 0 ? match : Math.floor(Math.random() * pool.length), 1)[0];
+	});
 }
 
 export default function SnapsWidget({ gallery }: { gallery: Photo[] }) {
@@ -59,7 +63,8 @@ export default function SnapsWidget({ gallery }: { gallery: Photo[] }) {
 	useEffect(() => {
 		if (!visible) return;
 		if (!photos.length) {
-			setPhotos(pickPhotos(gallery, []));
+			const ids = widget.current?.closest<HTMLElement>("[data-roll-photos]")?.dataset.rollPhotos;
+			setPhotos(pickPhotos(gallery, [], ids ? JSON.parse(ids) : []));
 			return;
 		}
 		if (shouldReduceMotion || next.length) return;
@@ -107,6 +112,7 @@ export default function SnapsWidget({ gallery }: { gallery: Photo[] }) {
 		let fired = false;
 		const timer = window.setTimeout(() => {
 			fired = true;
+			if (widget.current?.closest("[data-opening-roll]")) return;
 			if (stacked) {
 				remaining.current = shuffleInterval - gatherDuration;
 				setPhotos(next.map(({ photo }) => photo));
@@ -153,6 +159,7 @@ export default function SnapsWidget({ gallery }: { gallery: Photo[] }) {
 			{polaroids.map((polaroid, index) => (
 				<motion.div
 					key={polaroid.id}
+					data-polaroid
 					className="widget-polaroid-shadow absolute top-0 right-0 h-[6rem] w-[4.95rem] origin-top-right rounded-[2px] bg-white p-1 scale-110"
 					variants={{
 						rest: { ...polaroid.rest, scale: 0.9 },
@@ -173,9 +180,13 @@ export default function SnapsWidget({ gallery }: { gallery: Photo[] }) {
 					{photos[index]?.location ? (
 						<LocationTape tone={polaroid.tape} label={photos[index].location} />
 					) : null}
-					<div className="h-[4.35rem] w-full overflow-hidden rounded-[1px] bg-stone-100">
+					<div
+						data-photo-crop
+						className="h-[4.35rem] w-full overflow-hidden rounded-[1px] bg-stone-100"
+					>
 						{photos[index] ? (
 							<img
+								data-snap={photos[index].id}
 								src={photos[index].src}
 								alt=""
 								width={240}
@@ -184,9 +195,12 @@ export default function SnapsWidget({ gallery }: { gallery: Photo[] }) {
 								draggable={false}
 							/>
 						) : (
-							<noscript>
-								<img src={gallery[index].src} alt="" className="h-full w-full object-cover" />
-							</noscript>
+							<img
+								src={gallery[index].src}
+								alt=""
+								loading="lazy"
+								className="hidden h-full w-full object-cover [@media(scripting:none)]:block"
+							/>
 						)}
 					</div>
 				</motion.div>

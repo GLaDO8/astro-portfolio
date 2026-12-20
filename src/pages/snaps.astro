@@ -2,69 +2,19 @@
 import SnapsGallery from "@/components/snaps/SnapsGallery";
 import SnapsLayout from "@/layouts/SnapsLayout.astro";
 import { snaps } from "@/lib/snaps";
-
-const firstRowItemCount = (() => {
-	let columnSpan = 0;
-
-	for (const [index, item] of snaps.entries()) {
-		columnSpan += item.span;
-
-		if (columnSpan >= 12) {
-			return index + 1;
-		}
-	}
-
-	return snaps.length;
-})();
 ---
 
 <SnapsLayout
     title="Snaps — Shreyas Gupta"
     description="A collection of photographs by Shreyas Gupta."
     bodyClass="bg-beige"
-    navBlurBackground="bg-beige"
 >
-    <div
-        class="flex h-full min-h-0 flex-col [--snaps-image-max-height:max(8rem,calc(100dvh-18rem))] md:[--snaps-image-max-height:max(10rem,calc(100dvh-23.5rem))] lg:[--snaps-image-max-height:max(12rem,calc(100dvh-25.5rem))]"
-        data-snaps-page
-    >
-        <!-- Title -->
-        <div
-            class="flex flex-none flex-col items-center gap-0 mb-4 mt-6 md:mb-16 md:mt-8"
-        >
-            <h1
-                class="pt-2 font-sans font-bold text-5xl leading-none text-primary pb-4 md:text-7xl lg:text-8xl uppercase tracking-tight"
-            >
-                Photo Roll
-            </h1>
-            <p class="font-sans font-medium text-lg text-secondary md:text-xl">
-                Poetry written with my cameras
-            </p>
-        </div>
-
-        <!-- Photo grid -->
-        <div class="min-h-0 flex-1">
-            <SnapsGallery snaps={snaps} priorityCount={firstRowItemCount} client:visible />
-        </div>
-    </div>
+    <SnapsGallery snaps={snaps} />
 </SnapsLayout>
 
-<style>
-    @media (max-height: 860px) {
-        [data-snaps-page] {
-            --snaps-image-max-height: max(8rem, calc(100dvh - 19.5rem));
-        }
-    }
+<script>
+    import { arrangeRoll, returnToStack } from "@/components/snaps/photoRoll";
 
-    @media (min-width: 48rem) and (max-height: 860px) {
-        [data-snaps-page] {
-            --snaps-image-max-height: max(10rem, calc(100dvh - 25rem));
-        }
-    }
-
-    @media (min-width: 64rem) and (max-height: 860px) {
-        [data-snaps-page] {
-            --snaps-image-max-height: max(12rem, calc(100dvh - 27.5rem));
-        }
-    }
-</style>
+    document.addEventListener("astro:before-preparation", returnToStack);
+    document.addEventListener("astro:page-load", () => arrangeRoll(document));
+</script>

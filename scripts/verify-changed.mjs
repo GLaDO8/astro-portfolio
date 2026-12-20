@@ -113,10 +113,11 @@ function matchingTests(files) {
 			files,
 			(file) =>
 				file === "src/components/snaps/SnapsGallery.tsx" ||
-				file === "tests/snaps-gallery-wheel.test.mjs",
+				file === "src/components/snaps/photoRoll.ts" ||
+				file === "tests/snaps-gallery.test.mjs",
 		)
 	) {
-		tests.add("tests/snaps-gallery-wheel.test.mjs");
+		tests.add("tests/snaps-gallery.test.mjs");
 	}
 
 	if (
