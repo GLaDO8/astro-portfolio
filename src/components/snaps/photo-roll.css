@@ -67,13 +67,12 @@ html[data-shell-transitions] [data-shell-content][data-page-state]:has([data-ope
 ::view-transition-group(roll-1),
 ::view-transition-group(roll-2) {
 	--delay: calc(var(--order) * 60ms);
-	--flight: 500ms;
+	--flight: 800ms;
 	--tape-fade: 60ms;
-	--ease: cubic-bezier(0.38, 0, 0.16, 1);
 	animation-duration: var(--flight);
 	animation-delay: var(--delay);
 	animation-fill-mode: both;
-	animation-timing-function: var(--ease);
+	animation-timing-function: linear;
 }
 
 /* Keep the original Polaroid intact while it waits for its turn. */
@@ -109,15 +108,15 @@ html[data-shell-transitions] [data-shell-content][data-page-state]:has([data-ope
 	background: white;
 	border-radius: 2px;
 	animation:
-		open-print var(--flight) var(--ease) var(--delay) both,
+		open-print var(--flight) linear var(--delay) both,
 		reveal-print 0s var(--delay) backwards;
 }
 
-/* Reverse the paper animation, mirroring its easing to track the group. */
+/* The return trip folds the paper back into the stack. */
 ::view-transition-old(stack-0),
 ::view-transition-old(stack-1),
 ::view-transition-old(stack-2) {
-	animation: open-print var(--flight) cubic-bezier(0.84, 0, 0.62, 1) var(--delay) reverse both;
+	animation: open-print var(--flight) linear var(--delay) reverse both;
 }
 
 ::view-transition-new(stack-0),

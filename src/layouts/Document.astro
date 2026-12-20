@@ -111,6 +111,10 @@ const isDev = import.meta.env.DEV;
         {isDev && <DevToolbars client:only="react" />}
 
         <script>
+            import { animateWidgetTransition } from "@/components/widgets/widgetTransition";
+
+            document.addEventListener("astro:before-swap", animateWidgetTransition);
+
             const getContent = () =>
                 document.querySelector<HTMLElement>("[data-shell-content]");
 

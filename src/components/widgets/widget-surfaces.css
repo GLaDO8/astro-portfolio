@@ -58,15 +58,15 @@ html[data-shell-transitions]
 
 ::view-transition-group(photo-frame),
 ::view-transition-group(garage-box) {
-	animation-duration: 500ms;
-	animation-timing-function: cubic-bezier(0.38, 0, 0.16, 1);
+	animation-duration: 800ms;
+	animation-timing-function: linear;
 }
 
 ::view-transition-old(photo-frame),
 ::view-transition-new(photo-frame),
 ::view-transition-old(garage-box),
 ::view-transition-new(garage-box) {
-	animation-duration: 500ms;
+	animation-duration: 320ms;
 }
 
 @media (hover: hover) {
