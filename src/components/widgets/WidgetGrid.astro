@@ -5,7 +5,7 @@ import { snaps } from "@/lib/snaps";
 import type { SongData } from "@/lib/widgetConfig";
 import GarageWidget from "./GarageWidget";
 import MusicWidget from "./MusicWidget";
-import PhotoFrameWidget from "./PhotoFrameWidget";
+import PhotoFrameLink from "./PhotoFrameLink.astro";
 import SidequestWidget from "./SidequestWidget";
 import SnapsWidget from "./SnapsWidget";
 import WritingsWidget from "./WritingsWidget.astro";
@@ -44,15 +44,7 @@ const gallery = await Promise.all(
             data-home-widget-track
             class="flex w-max animate-[home-widget-marquee_52s_linear_infinite_normal] items-start gap-5 [zoom:0.9] hover:[animation-play-state:paused] motion-reduce:animate-none sm:gap-2 sm:[zoom:0.78] md:contents md:animate-none md:[zoom:1]"
         >
-            <div
-                data-home-widget-copy
-                class="ml-10 rotate-[9deg] md:hidden"
-                aria-hidden="true"
-            >
-                <div data-home-widget class="mt-5 shrink-0">
-                    <PhotoFrameWidget client:visible />
-                </div>
-            </div>
+            <PhotoFrameLink copy />
 
             <div
                 data-home-widget-copy
@@ -75,11 +67,7 @@ const gallery = await Promise.all(
                     <SnapsWidget gallery={gallery} client:visible />
                 </div>
             </a>
-            <div class="ml-10 rotate-[9deg] md:ml-0">
-                <div data-home-widget class="mt-5 shrink-0">
-                    <PhotoFrameWidget client:visible />
-                </div>
-            </div>
+            <PhotoFrameLink />
 
             <div class="ml-12 md:ml-8 shrink-0 rotate-[-7deg]">
                 <div data-home-widget>
@@ -96,15 +84,7 @@ const gallery = await Promise.all(
                     <SnapsWidget gallery={gallery} client:visible />
                 </div>
             </a>
-            <div
-                data-home-widget-copy
-                class="ml-10 rotate-[9deg] md:hidden"
-                aria-hidden="true"
-            >
-                <div data-home-widget class="mt-5 shrink-0">
-                    <PhotoFrameWidget client:visible />
-                </div>
-            </div>
+            <PhotoFrameLink copy />
 
             <div
                 data-home-widget-copy
@@ -328,12 +308,12 @@ const gallery = await Promise.all(
     scroller?.addEventListener("focusin", pauseMarquee);
     scroller?.addEventListener("focusout", resumeMarqueeAfterIdle);
     const returningGarage = grid?.hasAttribute("data-returning-garage");
-    if (!returningGarage && !grid?.querySelector("[data-roll-photos]")) centerLoopScroll();
+    if (!returningGarage && !grid?.querySelector("[data-roll-photos], [data-moving-portrait]")) centerLoopScroll();
     window.addEventListener("resize", centerLoopScroll);
 
     animate(
         Array.from(widgets).filter((widget) =>
-            !widget.closest("[data-roll-photos]") && !(returningGarage && widget.closest(".garage-link"))
+            !widget.closest("[data-roll-photos], [data-moving-portrait]") && !(returningGarage && widget.closest(".garage-link"))
         ),
         { opacity: [0, 1], transform: ["scale(0.001)", "scale(1)"] },
         {

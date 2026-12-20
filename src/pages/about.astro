@@ -1,0 +1,43 @@
+---
+import PhotoFrameLink from "@/components/widgets/PhotoFrameLink.astro";
+import Page from "@/layouts/Page.astro";
+---
+
+<Page
+    title="About — Shreyas Gupta"
+    description="Shreyas Gupta is a design engineer and generalist who has worked at Wayground and Atlan."
+    bodyClass="bg-beige"
+    class="md:pt-17"
+    showNavigation={false}
+>
+    <div class="col-span-full mx-auto w-full max-w-xl font-sans text-primary">
+        <h1 class="sr-only">About Shreyas Gupta</h1>
+        <div class="flex h-50.5 items-start justify-center pt-4">
+            <PhotoFrameLink about />
+        </div>
+        <article
+            class="mt-8.5 space-y-8.5 text-lg leading-8 font-medium tracking-[-0.02em] sm:text-xl sm:leading-8.5 [&_a]:font-semibold [&_a]:underline [&_a]:decoration-dotted [&_a]:decoration-2 [&_a]:underline-offset-3 [&_a:hover]:decoration-solid"
+        >
+            <p>
+                I embody the idea that you can learn anything in due time and operate as a
+                high-functioning generalist, a sensemaker and a problem solver who happens
+                to be good at design.
+            </p>
+            <p>
+                I've worked on and beyond the visible interface of products across domains
+                like ed-tech, data and enterprise sales. Previously Sr. Product Designer at <a href="https://wayground.com/" target="_blank" rel="noopener noreferrer">Wayground</a>,
+                where I worked on AI creator tools for teachers. Before that, I built a
+                context-aware SQL editor at <a href="https://atlan.com/" target="_blank" rel="noopener noreferrer">Atlan</a>.
+                Find all my past roles <a href="https://www.linkedin.com/in/shreyas-gupta/" target="_blank" rel="noopener noreferrer">here</a>.
+            </p>
+            <p>
+                I come from a diverse background in data science and Human Computer
+                Interaction, and wrote my thesis in collaboration with the HCI lab at the <a href="https://www.gu.se/en" target="_blank" rel="noopener noreferrer">University of Gothenburg</a>.
+            </p>
+            <p>
+                My recent rabbitholes have been about mycology, Jungian psychology,
+                contemporary jazz and muscle building.
+            </p>
+        </article>
+    </div>
+</Page>

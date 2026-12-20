@@ -112,6 +112,7 @@ export default function PhotoFrameWidget() {
 	return (
 		<motion.div
 			ref={frame}
+			data-photo-frame
 			onHoverStart={() => {
 				if (!reduceMotion) flutter(lift, 1, 0.8);
 			}}
