@@ -138,16 +138,24 @@ export default function Marketplace({ children }: { children: ReactNode }) {
 											</QueryLink>
 										</h2>
 										<span className="card-price">{money(p.pricePaise)}</span>
+										<button
+											type="button"
+											className={cn("add-button", added && "added")}
+											aria-label={added ? `Remove ${p.title} from box` : `Add ${p.title} to box`}
+											onClick={() => (added ? remove(p.id) : add(p))}
+										>
+											<svg
+												aria-hidden="true"
+												className="size-5"
+												viewBox="0 0 20 20"
+												stroke="currentColor"
+												strokeWidth="1.75"
+											>
+												<path d="M3 10h14" />
+												{!added && <path d="M10 3v14" />}
+											</svg>
+										</button>
 									</div>
-									<p className="card-description">{p.description}</p>
-									<button
-										type="button"
-										className={cn("add-button", added && "added")}
-										onClick={() => (added ? remove(p.id) : add(p))}
-									>
-										<span aria-hidden="true">{added ? "−" : "+"}</span>
-										{added ? "Remove from box" : "Add to box"}
-									</button>
 								</article>
 							);
 						})}

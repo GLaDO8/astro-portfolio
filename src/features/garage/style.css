@@ -250,10 +250,9 @@ body:has(.garage dialog[open]) {
 		opacity: 1;
 	}
 	.card-meta {
-		display: flex;
-		gap: 0.75rem;
-		justify-content: space-between;
-		align-items: baseline;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: 0.125rem 0.75rem;
 		margin-top: 1rem;
 	}
 	.card-price {
@@ -273,36 +272,18 @@ body:has(.garage dialog[open]) {
 		text-decoration: underline;
 		text-underline-offset: 3px;
 	}
-	.card-description {
-		color: var(--color-secondary);
-		font-size: 0.8125rem;
-		margin-top: 0.5rem;
-		line-height: 1.6;
-		display: -webkit-box;
-		-webkit-line-clamp: 2;
-		-webkit-box-orient: vertical;
-		overflow: hidden;
-		white-space: pre-line;
-		min-height: 2.6rem;
-		overflow-wrap: anywhere;
-	}
 	.add-button {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		font-size: 0.8125rem;
-		padding: 0.5rem 0;
-		margin-top: 0.75rem;
-		background: transparent;
-		border: 0;
-	}
-	.add-button > span {
-		font-size: 1.125rem;
-		line-height: 1;
+		grid-area: 1 / 2 / 3;
+		align-self: center;
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		aspect-ratio: 1;
+		border: 1px solid var(--color-tertiary);
+		border-radius: 50%;
 	}
 	.add-button:hover {
-		text-decoration: underline;
-		text-underline-offset: 4px;
+		border-color: var(--color-primary);
 	}
 	.added {
 		color: var(--color-secondary);
@@ -817,21 +798,11 @@ body:has(.garage dialog[open]) {
 			gap: 2rem 0.875rem;
 		}
 		.card-meta {
-			flex-direction: column;
-			gap: 0.25rem;
+			column-gap: 0.5rem;
 			margin-top: 0.75rem;
 		}
 		.product-card h2 {
 			font-size: 0.9375rem;
-		}
-		.card-description {
-			font-size: 0.75rem;
-			min-height: 2.4rem;
-		}
-		.add-button {
-			font-size: 0.75rem;
-			min-height: 2.75rem;
-			margin-top: 0.25rem;
 		}
 		.photo-arrow {
 			display: none;

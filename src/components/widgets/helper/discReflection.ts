@@ -48,7 +48,11 @@ void main() {
     surface += fan(radial, fill, .54 - .15 * x, .41) * vec3(.71,.56,.72);
     surface += fan(radial, fill - .28, .13, .085) * (.32 + .21 * y);
     surface += fan(radial, 3.13 - .4 * x + .08 * depth, .16, .105) * (.45 - .3 * y);
-    surface += fan(radial, -.53 + .52 * x + .17 * y, -.21, .12) * vec3(.04,.1,.44) * (1.1 - r + glare);
+
+    // A softer reflection between the two bright bands on the upper right.
+    float sky = -.76 + .65 * shift - .12 * depth;
+    surface += fan(radial, sky, -.21, .74) * vec3(.4,.45,.56);
+    surface += fan(radial, sky + .33 + .21 * x, .22, .2) * (.24 + .22 * glare);
     surface += .007 * sin(370. * r);
     color = vec4(surface, 1.);
 }`;
@@ -134,8 +138,8 @@ export function mountDisc(widget: HTMLElement) {
 
 	function drift() {
 		const angle = Math.random() * Math.PI * 2;
-		aim(0.32 * Math.cos(angle), 0.32 * Math.sin(angle));
-		timer = window.setTimeout(drift, 3200 + Math.random() * 2600);
+		aim(0.64 * Math.cos(angle), 0.64 * Math.sin(angle));
+		timer = window.setTimeout(drift, 1600 + Math.random() * 1300);
 	}
 
 	function idle() {
