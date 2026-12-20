@@ -59,7 +59,7 @@ const tools = [
 	},
 ] as const;
 
-export default function SidequestWidget() {
+export default function SetupWidget() {
 	const shouldReduceMotion = useReducedMotion();
 	const widget = useRef<HTMLDivElement>(null);
 	const visible = useInView(widget);
@@ -125,7 +125,7 @@ export default function SidequestWidget() {
 				if (!document.hidden) idle.current?.play();
 			}}
 			transition={toolTransition}
-			aria-label="Sidequests"
+			aria-hidden="true"
 		>
 			<motion.div
 				className="absolute left-6 top-8 z-10 w-52 origin-center -rotate-7"

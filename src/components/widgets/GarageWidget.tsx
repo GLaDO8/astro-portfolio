@@ -1,4 +1,3 @@
-import { cn } from "cn";
 import {
 	AnimatePresence,
 	type AnimationPlaybackControls,
@@ -93,7 +92,7 @@ function useFlap(a: Point, b: Point, inward: Point, angle: MotionValue<number>) 
 	return { points, tape };
 }
 
-export default function GarageWidget({ copy = false }: { copy?: boolean }) {
+export default function GarageWidget() {
 	const reduced = useReducedMotion();
 	const [open, setOpen] = useState(false);
 	const box = useRef<SVGSVGElement>(null);
@@ -184,7 +183,7 @@ export default function GarageWidget({ copy = false }: { copy?: boolean }) {
 
 		const prepare = (event: DocumentEventMap["astro:before-preparation"]) => {
 			if (event.sourceElement !== link) return;
-			// Close the clicked copy while Astro fetches the marketplace.
+			// Close the box while Astro fetches the marketplace.
 			link.dataset.openingGarage = "";
 			fold(link, true);
 			event.signal.addEventListener(
@@ -205,11 +204,6 @@ export default function GarageWidget({ copy = false }: { copy?: boolean }) {
 				// A cached page can arrive before the hover animation finishes.
 				angle.jump(90);
 				main.dataset.pageState = "entered";
-				// The mobile carousel can open Garage from any of its three copies.
-				if (link.closest(".home-widget-scroller")?.clientWidth) {
-					const { left, width } = link.getBoundingClientRect();
-					main.dataset.garageCenter = String((left + width / 2) / innerWidth);
-				}
 				carton.style.viewTransitionName = "garage-box";
 				main.dataset.openingGarage = "";
 				document.addEventListener(
@@ -227,20 +221,16 @@ export default function GarageWidget({ copy = false }: { copy?: boolean }) {
 		return () => document.removeEventListener("astro:before-preparation", prepare);
 	}, [angle, fold, reduced]);
 
-	const copyProps = copy
-		? { "aria-hidden": true, tabIndex: -1, "data-home-widget-copy": true }
-		: {};
 	return (
 		<a
 			href="/garage"
-			aria-label="Open garage sale"
-			{...copyProps}
-			className={cn("garage-link block shrink-0 no-underline", copy && "md:hidden")}
+			className="garage-link block no-underline"
 			onPointerEnter={(event) => fold(event.currentTarget)}
 			onPointerLeave={(event) => fold(event.currentTarget)}
 			onFocus={(event) => fold(event.currentTarget)}
 			onBlur={(event) => fold(event.currentTarget)}
 		>
+			<span className="sr-only">Open garage sale</span>
 			<div
 				data-home-widget
 				className="pointer-events-none relative size-56 select-none"

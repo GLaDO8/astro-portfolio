@@ -1,0 +1,77 @@
+---
+import { Image } from "astro:assets";
+import onePassword from "@/assets/setup/1password.webp";
+import beeper from "@/assets/setup/beeper-desktop.webp";
+import cleanShot from "@/assets/setup/cleanshot-x.webp";
+import codex from "@/assets/setup/codex.webp";
+import dia from "@/assets/setup/dia.webp";
+import hex from "@/assets/setup/hex.webp";
+import lunar from "@/assets/setup/lunar.webp";
+import mp3tag from "@/assets/setup/mp3tag.webp";
+import notionCalendar from "@/assets/setup/notion-calendar.webp";
+import obsidian from "@/assets/setup/obsidian.webp";
+import openLogi from "@/assets/setup/openlogi.webp";
+import raycast from "@/assets/setup/raycast.webp";
+import rex from "@/assets/setup/rex.webp";
+import screenStudio from "@/assets/setup/screen-studio.webp";
+import shapr3d from "@/assets/setup/shapr3d.webp";
+import softtSeek from "@/assets/setup/softtseek.webp";
+import tailscale from "@/assets/setup/tailscale.webp";
+import things from "@/assets/setup/things3.webp";
+import typeface from "@/assets/setup/typeface.webp";
+import whyFi from "@/assets/setup/whyfi.webp";
+import zed from "@/assets/setup/zed.webp";
+import SetupWidget from "@/components/widgets/SidequestWidget";
+import "@/components/widgets/widget-surfaces.css";
+import Page from "@/layouts/Page.astro";
+
+const apps = [
+	{ name: "Hex", icon: hex, detail: "Hex by Anomaly" },
+	{ name: "Tailscale", icon: tailscale },
+	{ name: "SoFTTSeek", icon: softtSeek, detail: "SoFTTSeek for Soulseek" },
+	{ name: "Shapr3D", icon: shapr3d },
+	{ name: "Obsidian", icon: obsidian },
+	{ name: "OpenLogi", icon: openLogi },
+	{ name: "CleanShot X", icon: cleanShot },
+	{ name: "Codex", icon: codex },
+	{ name: "Beeper Desktop", icon: beeper },
+	{ name: "1Password", icon: onePassword },
+	{ name: "Dia", icon: dia, detail: "Dia Browser" },
+	{ name: "Raycast", icon: raycast },
+	{ name: "Rex", icon: rex, detail: "Rex by Superlogical" },
+	{ name: "WhyFi", icon: whyFi },
+	{ name: "Things 3", icon: things },
+	{ name: "Zed", icon: zed },
+	{ name: "Notion Calendar", icon: notionCalendar },
+	{ name: "Typeface", icon: typeface },
+	{ name: "Screen Studio", icon: screenStudio },
+	{ name: "Mp3tag", icon: mp3tag },
+	{ name: "Lunar", icon: lunar },
+];
+---
+
+<Page
+    title="Setup — Shreyas Gupta"
+    description="The tools and products I use, starting with the apps on my Mac."
+    bodyClass="bg-beige"
+    class="md:pt-17"
+    showNavigation={false}
+>
+    <div class="col-span-full mx-auto w-full max-w-xl font-sans text-primary">
+        <h1 class="sr-only">My setup</h1>
+        <a href="/" data-widget-link="setup" class="mx-auto block w-fit no-underline" aria-label="Back to home">
+            <SetupWidget client:visible />
+        </a>
+
+        <section class="mt-8.5">
+            <h2 class="text-xl font-semibold tracking-tight sm:text-2xl">Mac apps I use</h2>
+            <ul class="-mx-2 mt-6 grid grid-cols-5 gap-y-6 sm:mx-0 sm:gap-x-2 sm:gap-y-8">
+                {apps.map(({ name, icon, detail }) => (
+                    <li>
+                        <Image src={icon} width={88} densities={[1, 2, 3]} quality={95} alt={detail ?? name} class="mx-auto h-auto w-full max-w-22" />
+                    </li>
+                ))}
+            </ul>
+        </section>
+    </div>
+</Page>

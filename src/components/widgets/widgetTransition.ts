@@ -53,6 +53,43 @@ function curveGroup(effect: KeyframeEffect, easing: string) {
 	);
 }
 
+// The portrait and the tool mat each link back to their own spot on the homepage.
+export function prepareWidgetLink(event: DocumentEventMap["astro:before-preparation"]) {
+	if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches)
+		return;
+
+	const path = event.to.pathname.replace(/\/$/, "") || "/";
+	const source = [...document.querySelectorAll<HTMLAnchorElement>("a[data-widget-link]")].find(
+		(link) => link.pathname === path && (!event.sourceElement || event.sourceElement === link),
+	);
+	const name = source?.dataset.widgetLink;
+	if (!source || !name) return;
+
+	source.dataset.movingWidget = name;
+	event.signal.addEventListener(
+		"abort",
+		() => {
+			delete source.dataset.movingWidget;
+		},
+		{ once: true },
+	);
+
+	document.addEventListener(
+		"astro:before-swap",
+		({ newDocument, viewTransition }) => {
+			const target = newDocument.querySelector<HTMLElement>(`a[data-widget-link="${name}"]`);
+			const main = target?.closest("main");
+			if (!target || !main) return;
+			main.dataset.pageState = "entered";
+			target.dataset.movingWidget = name;
+			viewTransition.finished.then(() => {
+				delete target.dataset.movingWidget;
+			});
+		},
+		{ once: true, signal: event.signal },
+	);
+}
+
 // Astro already owns the view transition. Retiming its layers avoids starting
 // a second transition during the route swap.
 export async function animateWidgetTransition({
@@ -75,7 +112,8 @@ export async function animateWidgetTransition({
 		const effect = animation.effect;
 		if (!(effect instanceof KeyframeEffect) || !effect.pseudoElement) continue;
 		const layer = getViewAnimationLayerInfo(effect.pseudoElement);
-		if (!layer || !/^(photo-frame|garage-box|(?:roll|stack)-[012])$/.test(layer.layer)) continue;
+		if (!layer || !/^(photo-frame|setup-mat|garage-box|(?:roll|stack)-[012])$/.test(layer.layer))
+			continue;
 
 		// Keep the paper border in sync with its photo, leaving tape fades alone.
 		const paper = animation instanceof CSSAnimation && animation.animationName === "open-print";

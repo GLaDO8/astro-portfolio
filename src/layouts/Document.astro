@@ -111,8 +111,9 @@ const isDev = import.meta.env.DEV;
         {isDev && <DevToolbars client:only="react" />}
 
         <script>
-            import { animateWidgetTransition } from "@/components/widgets/widgetTransition";
+            import { animateWidgetTransition, prepareWidgetLink } from "@/components/widgets/widgetTransition";
 
+            document.addEventListener("astro:before-preparation", prepareWidgetLink);
             document.addEventListener("astro:before-swap", animateWidgetTransition);
 
             const getContent = () =>

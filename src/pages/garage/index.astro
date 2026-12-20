@@ -21,7 +21,6 @@ import Page from "@/layouts/Page.astro";
 
         const garage = document.querySelector<HTMLElement>(".garage:has([data-garage-logo])");
         if (!garage) return;
-        const center = Number(garage.closest("main")?.dataset.garageCenter ?? 0.5);
         garage.dataset.returningGarage = "";
         event.signal.addEventListener("abort", () => {
             delete garage.dataset.returningGarage;
@@ -29,19 +28,10 @@ import Page from "@/layouts/Page.astro";
 
         document.addEventListener("astro:before-swap", (swap) => {
             const grid = swap.newDocument.querySelector<HTMLElement>("[data-widget-grid]");
-            const link = grid?.querySelector<HTMLElement>(".garage-link:not([data-home-widget-copy])");
             const main = grid?.closest("main");
-            if (!grid || !link || !main) return;
+            if (!grid || !main) return;
             main.dataset.pageState = "entered";
             grid.dataset.returningGarage = "";
-
-            // Restore the carousel before the browser measures the destination.
-            document.addEventListener("astro:after-swap", () => {
-                const scroller = link.closest<HTMLElement>(".home-widget-scroller");
-                if (!scroller?.clientWidth) return;
-                const { left, width } = link.getBoundingClientRect();
-                scroller.scrollLeft += left + width / 2 - center * innerWidth;
-            }, { once: true, signal: event.signal });
 
             swap.viewTransition.finished.then(() => {
                 delete grid.dataset.returningGarage;

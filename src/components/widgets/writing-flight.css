@@ -1,0 +1,153 @@
+/* Keep both snapshots sharp while the shell changes pages. */
+html[data-shell-transitions] main[data-shell-content][data-writing-flight] {
+	opacity: 1;
+	filter: none;
+	transform: none;
+	transition: none;
+}
+
+[data-writing-flight] .folder .middle,
+[data-writing-flight] [data-writing-list] article:nth-child(1) {
+	view-transition-name: writing-1;
+}
+
+[data-writing-flight] .folder .left,
+[data-writing-flight] [data-writing-list] article:nth-child(2) {
+	view-transition-name: writing-2;
+}
+
+[data-writing-flight] .folder .right,
+[data-writing-flight] [data-writing-list] article:nth-child(3) {
+	view-transition-name: writing-3;
+}
+
+/* Keep the papers behind the pocket until they clear its lip. */
+[data-writing-flight] .folder div.front {
+	view-transition-name: writing-pocket;
+}
+
+::view-transition-group(writing-pocket) {
+	z-index: 4;
+}
+
+::view-transition-group(writing-1) {
+	--order: 0;
+	--drift: 0px;
+}
+
+::view-transition-group(writing-2) {
+	--order: 1;
+	--drift: max(-72px, -10vw);
+}
+
+::view-transition-group(writing-3) {
+	--order: 2;
+	--drift: min(72px, 10vw);
+}
+
+::view-transition-group(writing-1),
+::view-transition-group(writing-2),
+::view-transition-group(writing-3) {
+	--duration: 600ms;
+	--delay: calc(var(--order) * 65ms);
+	--flight: var(--duration) var(--delay) both;
+	z-index: calc(1 + var(--order));
+	animation-duration: var(--duration);
+	animation-delay: var(--delay);
+	animation-fill-mode: both;
+	animation-timing-function: cubic-bezier(0.35, 0, 0.18, 1);
+}
+
+::view-transition-image-pair(writing-1),
+::view-transition-image-pair(writing-2),
+::view-transition-image-pair(writing-3) {
+	animation: fan-paper var(--flight) ease-in-out;
+}
+
+::view-transition-old(writing-1),
+::view-transition-old(writing-2),
+::view-transition-old(writing-3) {
+	height: 100%;
+	object-fit: contain;
+	object-position: left center;
+	animation: fold-paper var(--flight) ease;
+}
+
+::view-transition-new(writing-1),
+::view-transition-new(writing-2),
+::view-transition-new(writing-3) {
+	height: 100%;
+	object-fit: none;
+	object-position: left center;
+	animation: reveal-writing var(--flight) ease-out;
+}
+
+:root:has([data-writing-flight] [data-writing-list])::view-transition-new(root) {
+	animation-delay: 100ms;
+	animation-fill-mode: both;
+}
+
+:root:has([data-writing-flight] [data-folder-idle]) {
+	/* Wait for the titles to disappear before bringing the widgets back. */
+	&::view-transition-new(root),
+	&::view-transition-new(writing-pocket) {
+		animation-delay: 325ms;
+		animation-fill-mode: both;
+	}
+
+	&::view-transition-group(writing-1),
+	&::view-transition-group(writing-2),
+	&::view-transition-group(writing-3) {
+		--delay: calc((2 - var(--order)) * 65ms);
+		--flight: var(--duration) var(--delay) reverse both;
+		animation-timing-function: cubic-bezier(0.82, 0, 0.65, 1);
+	}
+
+	&::view-transition-old(writing-1),
+	&::view-transition-old(writing-2),
+	&::view-transition-old(writing-3) {
+		object-fit: none;
+		animation-name: reveal-writing;
+	}
+
+	&::view-transition-new(writing-1),
+	&::view-transition-new(writing-2),
+	&::view-transition-new(writing-3) {
+		object-fit: contain;
+		animation-name: fold-paper;
+	}
+}
+
+@keyframes fan-paper {
+	0%,
+	80%,
+	100% {
+		translate: 0;
+	}
+	34% {
+		translate: var(--drift) -44px;
+	}
+}
+
+@keyframes fold-paper {
+	0%,
+	58% {
+		opacity: 1;
+	}
+	85%,
+	100% {
+		opacity: 0;
+	}
+}
+
+@keyframes reveal-writing {
+	0%,
+	58% {
+		opacity: 0;
+		clip-path: inset(0 100% 0 0);
+	}
+	100% {
+		opacity: 1;
+		clip-path: inset(0);
+	}
+}

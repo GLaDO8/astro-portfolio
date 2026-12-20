@@ -1,5 +1,6 @@
 ---
 import { spring } from "motion";
+import "@/components/widgets/writing-flight.css";
 
 // Use the Music widget's hover spring for the CSS transform.
 const hoverSpring = spring({ keyframes: [0, 1], visualDuration: 0.22, bounce: 0.35 }).toString();
@@ -71,13 +72,12 @@ const hoverSpring = spring({ keyframes: [0, 1], visualDuration: 0.22, bounce: 0.
                     <use href="#folder-rear" fill="url(#folder-back)" />
                 </svg>
             </div>
-            <svg viewBox="0 0 256 240" class="relative w-full overflow-visible" aria-hidden="true">
-                <g id="folder-files">
-                    <g class="file middle"><use href="#markdown-file" /></g>
-                    <g class="file left"><use href="#markdown-file" /></g>
-                    <g class="file right"><use href="#markdown-file" /></g>
-                </g>
-            </svg>
+            <!-- Give each sheet its own box for the browser's transition snapshot. -->
+            {["middle", "left", "right"].map((position) => (
+                <svg viewBox="-49 0 98 149" class:list={["file", position]} aria-hidden="true">
+                    <use href="#markdown-file" />
+                </svg>
+            ))}
             <!-- Blur the moving sheets directly. Keep the rim outside the blur's clip. -->
             <div class="flap front" aria-hidden="true">
                 <div class="pocket absolute inset-0"></div>
@@ -92,6 +92,30 @@ const hoverSpring = spring({ keyframes: [0, 1], visualDuration: 0.22, bounce: 0.
 </a>
 
 <script>
+    document.addEventListener("astro:before-preparation", (event) => {
+        const { pathname: from } = event.from;
+        const { pathname: to } = event.to;
+        if (!(from === "/" && to === "/writings" || from === "/writings" && to === "/")) return;
+        if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+        const current = document.querySelector("main");
+        if (!current) return;
+        current.dataset.writingFlight = "";
+        event.signal.addEventListener("abort", () => {
+            delete current.dataset.writingFlight;
+        }, { once: true });
+
+        document.addEventListener("astro:before-swap", ({ newDocument, viewTransition }) => {
+            const next = newDocument.querySelector("main");
+            if (!next) return;
+            next.dataset.pageState = "entered";
+            next.dataset.writingFlight = "";
+            viewTransition.finished.then(() => {
+                delete next.dataset.writingFlight;
+            });
+        }, { once: true, signal: event.signal });
+    });
+
     document.addEventListener("astro:page-load", () => {
         const folder = document.querySelector<HTMLElement>("[data-folder-idle]");
         if (!folder) return;
@@ -144,6 +168,13 @@ const hoverSpring = spring({ keyframes: [0, 1], visualDuration: 0.22, bounce: 0.
     }
 
     .file {
+        position: absolute;
+        top: 0;
+        left: -49px;
+        width: 98px;
+        height: 149px;
+        overflow: visible;
+        transform-origin: top center;
         filter: drop-shadow(0 3px 4px rgb(33 15 68 / 23%));
         transform: var(--rest);
     }

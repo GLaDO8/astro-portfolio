@@ -1,4 +1,4 @@
-/* Compensate for each drawing's local scale, leaving the responsive strip zoom
+/* Compensate for each drawing's local scale, leaving the responsive grid zoom
    and hover animation free to scale the finished object. */
 .widget-surface {
 	--widget-unit: calc(1px / var(--widget-scale, 1));
@@ -30,7 +30,7 @@ html[data-shell-transitions]
 [data-shell-content][data-page-state]:has(
 	[data-opening-garage],
 	[data-returning-garage],
-	[data-moving-portrait]
+	[data-moving-widget]
 ) {
 	opacity: 1;
 	filter: none;
@@ -38,13 +38,8 @@ html[data-shell-transitions]
 	transition: none;
 }
 
-[data-home-widget-track]:has([data-opening-garage], [data-moving-portrait]),
-[data-returning-garage] [data-home-widget-track] {
-	animation-play-state: paused;
-}
-
 :is([data-opening-garage], [data-returning-garage]) [data-garage-logo],
-[data-returning-garage] .garage-link:not([data-home-widget-copy]) [data-home-widget] {
+[data-returning-garage] .garage-link [data-home-widget] {
 	view-transition-name: garage-box;
 }
 
@@ -52,16 +47,23 @@ html[data-shell-transitions]
 	pointer-events: none;
 }
 
-[data-moving-portrait] [data-photo-frame] {
+[data-moving-widget] [data-photo-frame] {
 	view-transition-name: photo-frame;
 }
 
+[data-moving-widget="setup"] {
+	view-transition-name: setup-mat;
+}
+
+::view-transition-group(setup-mat),
 ::view-transition-group(photo-frame),
 ::view-transition-group(garage-box) {
 	animation-duration: 800ms;
 	animation-timing-function: linear;
 }
 
+::view-transition-old(setup-mat),
+::view-transition-new(setup-mat),
 ::view-transition-old(photo-frame),
 ::view-transition-new(photo-frame),
 ::view-transition-old(garage-box),
@@ -71,7 +73,7 @@ html[data-shell-transitions]
 
 @media (hover: hover) {
 	/* The garage link handles pointer events for its entire drawing. */
-	:is([data-home-widget], [data-portrait], .garage-link):hover .widget-shadow {
+	:is([data-home-widget], [data-widget-link], .garage-link):hover .widget-shadow {
 		filter: drop-shadow(
 				0 calc(3 * var(--widget-unit)) calc(4 * var(--widget-unit)) rgb(42 35 29 / 10%)
 			)

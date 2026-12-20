@@ -33,11 +33,11 @@ const jsonLd = {
     title="Shreyas Gupta — Designer"
     description="Design engineer & serial hobbyist."
     bodyClass="bg-beige"
-    class="bg-beige gap-y-9 max-md:pb-10 md:gap-y-24 md:pt-28"
+    class="bg-beige gap-y-14 max-md:pt-16 max-md:pb-12 md:content-center md:gap-y-24 md:py-16"
     seo={{ jsonLd }}
 >
-    <div class="col-span-full min-w-0">
+    <HeroSection client:visible />
+    <div class="col-span-full min-w-0 max-md:-mx-4 max-md:overflow-x-clip max-md:px-4 md:order-first">
         <WidgetGrid songData={songData} />
     </div>
-    <HeroSection client:visible />
 </Page>

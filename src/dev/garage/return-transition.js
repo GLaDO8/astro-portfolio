@@ -8,7 +8,7 @@
 		});
 
 	const opening = nextSwap();
-	document.querySelector(".garage-link:not([data-home-widget-copy])").click();
+	document.querySelector(".garage-link").click();
 	await (await opening).finished;
 
 	const hasBoxAnimation = () =>

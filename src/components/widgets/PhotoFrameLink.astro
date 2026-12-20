@@ -5,72 +5,18 @@ import "./widget-surfaces.css";
 
 interface Props {
 	about?: boolean;
-	copy?: boolean;
 }
 
-const { about, copy } = Astro.props;
+const { about } = Astro.props;
 ---
 
 <a
-    data-portrait
-    data-home-widget-copy={copy}
+    data-widget-link="portrait"
     href={about ? "/" : "/about"}
     aria-label={about ? "Back to home" : "About Shreyas"}
-    aria-hidden={copy ? "true" : undefined}
-    tabindex={copy ? -1 : undefined}
-    class={cn(
-        "block w-40 rotate-[9deg] no-underline",
-        !about && "ml-10 md:ml-0",
-        copy && "md:hidden",
-    )}
+    class="block w-40 rotate-[9deg] no-underline"
 >
-    <div data-home-widget={about ? undefined : true} class={cn(!about && "mt-5 shrink-0")}>
+    <div data-home-widget={about ? undefined : true} class={cn(!about && "md:mt-5")}>
         <PhotoFrameWidget client:visible />
     </div>
 </a>
-
-<script>
-    document.addEventListener("astro:before-preparation", (event) => {
-        if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
-        // The mobile track repeats. Capture only the tapped frame, or the visible one on history navigation.
-        const path = event.to.pathname.replace(/\/$/, "") || "/";
-        const links = document.querySelectorAll<HTMLAnchorElement>("a[data-portrait]");
-        const source = [...links].find((link) => {
-            if (link.pathname !== path) return false;
-            if (event.sourceElement) return link === event.sourceElement;
-            const { left, right, width } = link.getBoundingClientRect();
-            return width && left < innerWidth && right > 0;
-        });
-        if (!source) return;
-
-        source.dataset.movingPortrait = "";
-        event.signal.addEventListener("abort", () => {
-            delete source.dataset.movingPortrait;
-        }, { once: true });
-
-        document.addEventListener("astro:before-swap", (swap) => {
-            const target = swap.newDocument.querySelector<HTMLElement>("a[data-portrait]:not([data-home-widget-copy])");
-            const main = target?.closest("main");
-            if (!target || !main) return;
-            main.dataset.pageState = "entered";
-            target.dataset.movingPortrait = "";
-
-            // Put the returning frame where it was tapped before Astro captures the track.
-            if (source.closest(".home-widget-scroller")?.clientWidth) {
-                const { left, width } = source.getBoundingClientRect();
-                target.dataset.portraitCenter = String((left + width / 2) / innerWidth);
-            }
-            document.addEventListener("astro:after-swap", () => {
-                const scroller = target.closest<HTMLElement>(".home-widget-scroller");
-                if (!scroller?.clientWidth) return;
-                const { left, width } = target.getBoundingClientRect();
-                scroller.scrollLeft += left + width / 2 - Number(source.dataset.portraitCenter ?? 0.5) * innerWidth;
-            }, { once: true, signal: event.signal });
-
-            swap.viewTransition.finished.then(() => {
-                delete target.dataset.movingPortrait;
-            });
-        }, { once: true, signal: event.signal });
-    });
-</script>

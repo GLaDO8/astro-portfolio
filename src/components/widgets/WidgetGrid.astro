@@ -6,7 +6,7 @@ import type { SongData } from "@/lib/widgetConfig";
 import GarageWidget from "./GarageWidget";
 import MusicWidget from "./MusicWidget";
 import PhotoFrameLink from "./PhotoFrameLink.astro";
-import SidequestWidget from "./SidequestWidget";
+import SetupWidget from "./SidequestWidget";
 import SnapsWidget from "./SnapsWidget";
 import WritingsWidget from "./WritingsWidget.astro";
 import "./widget-surfaces.css";
@@ -34,120 +34,44 @@ const gallery = await Promise.all(
 
 <section
     data-widget-grid
-    class="relative left-1/2 w-screen -translate-x-1/2 overflow-hidden md:left-auto md:grid md:w-full md:translate-x-0 md:grid-cols-[10rem_repeat(3,max-content)] md:items-start md:justify-center md:justify-items-center md:gap-x-14 md:gap-y-9 md:overflow-visible"
+    class="relative mx-auto grid max-w-120 grid-cols-2 place-items-center gap-y-6 md:max-w-none md:grid-cols-[10rem_repeat(3,max-content)] md:items-start md:justify-center md:gap-x-14 md:gap-y-9"
     aria-label="Personal widgets"
 >
-    <div
-        class="home-widget-scroller touch-pan-x overflow-x-auto overflow-y-hidden overscroll-x-contain pt-14 pb-12 md:contents"
-    >
-        <div
-            data-home-widget-track
-            class="flex w-max animate-[home-widget-marquee_52s_linear_infinite_normal] items-start gap-5 [zoom:0.9] hover:[animation-play-state:paused] motion-reduce:animate-none sm:gap-2 sm:[zoom:0.78] md:contents md:animate-none md:[zoom:1]"
-        >
-            <PhotoFrameLink copy />
+    <PhotoFrameLink />
 
-            <div
-                data-home-widget-copy
-                class="ml-12 shrink-0 rotate-[-7deg] md:hidden"
-                aria-hidden="true"
-            >
-                <div data-home-widget>
-                    <MusicWidget songData={songData} client:visible />
-                </div>
-            </div>
-            <GarageWidget copy client:visible />
-            <a
-                data-home-widget-copy
-                href="/snaps"
-                class="block shrink-0 no-underline sm:-mt-4 sm:-ml-4 md:hidden"
-                aria-hidden="true"
-                tabindex="-1"
-            >
-                <div data-home-widget>
-                    <SnapsWidget gallery={gallery} client:visible />
-                </div>
-            </a>
-            <PhotoFrameLink />
-
-            <div class="ml-12 md:ml-8 shrink-0 rotate-[-7deg]">
-                <div data-home-widget>
-                    <MusicWidget songData={songData} client:visible />
-                </div>
-            </div>
-            <GarageWidget client:visible />
-            <a
-                href="/snaps"
-                class="block shrink-0 no-underline sm:-mt-4 sm:-ml-4 md:-mt-2 md:ml-0"
-                aria-label="Open photo roll"
-            >
-                <div data-home-widget>
-                    <SnapsWidget gallery={gallery} client:visible />
-                </div>
-            </a>
-            <PhotoFrameLink copy />
-
-            <div
-                data-home-widget-copy
-                class="ml-12 shrink-0 rotate-[-7deg] md:hidden"
-                aria-hidden="true"
-            >
-                <div data-home-widget>
-                    <MusicWidget songData={songData} client:visible />
-                </div>
-            </div>
-            <GarageWidget copy client:visible />
-            <a
-                data-home-widget-copy
-                href="/snaps"
-                class="block shrink-0 no-underline sm:-mt-4 sm:-ml-4 md:hidden"
-                aria-hidden="true"
-                tabindex="-1"
-            >
-                <div data-home-widget>
-                    <SnapsWidget gallery={gallery} client:visible />
-                </div>
-            </a>
+    <div class="rotate-[-7deg] md:ml-8">
+        <div data-home-widget>
+            <MusicWidget songData={songData} client:visible />
         </div>
     </div>
 
-    <div class="-mt-8 flex justify-center [zoom:0.8] min-[360px]:[zoom:0.9] sm:[zoom:0.78] md:contents md:[zoom:1]">
-        <a href="/sidequests" class="block no-underline" aria-label="Open sidequests">
-            <div data-home-widget>
-                <SidequestWidget client:visible />
-            </div>
-        </a>
-        <WritingsWidget />
-    </div>
+    <GarageWidget client:visible />
+
+    <a href="/snaps" class="block no-underline md:-mt-2" aria-label="Open photo roll">
+        <div data-home-widget>
+            <SnapsWidget gallery={gallery} client:visible />
+        </div>
+    </a>
+
+    <a href="/setup" data-widget-link="setup" class="block no-underline" aria-label="Open setup">
+        <div data-home-widget>
+            <SetupWidget client:visible />
+        </div>
+    </a>
+
+    <WritingsWidget />
 </section>
 
 <style>
-    /* Scale the four columns together to fit narrower screens. */
+    /* Scale the fixed-size artwork together to fit each column layout. */
+    [data-widget-grid] {
+        zoom: min(1, tan(atan2(100vw, 30rem)));
+    }
+
     @media (min-width: 48rem) {
         [data-widget-grid] {
             zoom: min(1.24, tan(atan2(100vw, 65rem)));
         }
-    }
-
-    @keyframes home-widget-marquee {
-        from {
-            transform: translateX(0);
-        }
-        to {
-            transform: translateX(-33.333333%);
-        }
-    }
-
-    .home-widget-scroller {
-        scrollbar-width: none;
-    }
-
-    .home-widget-scroller::-webkit-scrollbar {
-        display: none;
-    }
-
-    .home-widget-scroller[data-user-interacting="true"] [data-home-widget-track],
-    [data-home-widget-track]:has([data-collecting]) {
-        animation-play-state: paused;
     }
 </style>
 
@@ -204,116 +128,12 @@ const gallery = await Promise.all(
     };
 
     const grid = document.querySelector<HTMLElement>("[data-widget-grid]");
-    const scroller = grid?.querySelector<HTMLElement>(".home-widget-scroller");
-    const track = grid?.querySelector<HTMLElement>("[data-home-widget-track]");
     const widgets = grid?.querySelectorAll<HTMLElement>("[data-home-widget]") ?? [];
-    const repeatedLinks =
-        grid?.querySelectorAll<HTMLAnchorElement>("[data-home-widget-copy] a[href]") ??
-        [];
-    let resumeMarqueeTimeout: number | undefined;
-    let isWrappingScroll = false;
-
-    for (const link of repeatedLinks) {
-        link.tabIndex = -1;
-    }
-
-    const isMobileGrid = () => window.matchMedia("(max-width: 767px)").matches;
-
-    const getWidgetSetWidth = () => {
-        if (!track || !isMobileGrid()) {
-            return 0;
-        }
-
-        return track.scrollWidth / 3;
-    };
-
-    const centerLoopScroll = () => {
-        if (!scroller) {
-            return;
-        }
-
-        const setWidth = getWidgetSetWidth();
-
-        if (!setWidth) {
-            scroller.scrollLeft = 0;
-            return;
-        }
-
-        scroller.scrollLeft = setWidth;
-    };
-
-    const wrapLoopScroll = () => {
-        if (!scroller || isWrappingScroll) {
-            return;
-        }
-
-        const setWidth = getWidgetSetWidth();
-
-        if (!setWidth) {
-            return;
-        }
-
-        const minScrollLeft = setWidth * 0.5;
-        const maxScrollLeft = setWidth * 1.5;
-        let nextScrollLeft = scroller.scrollLeft;
-
-        if (nextScrollLeft < minScrollLeft) {
-            nextScrollLeft += setWidth;
-        } else if (nextScrollLeft > maxScrollLeft) {
-            nextScrollLeft -= setWidth;
-        } else {
-            return;
-        }
-
-        isWrappingScroll = true;
-        scroller.scrollLeft = nextScrollLeft;
-        requestAnimationFrame(() => {
-            isWrappingScroll = false;
-        });
-    };
-
-    const pauseMarquee = () => {
-        window.clearTimeout(resumeMarqueeTimeout);
-        scroller?.setAttribute("data-user-interacting", "true");
-    };
-
-    const resumeMarqueeAfterIdle = () => {
-        window.clearTimeout(resumeMarqueeTimeout);
-        resumeMarqueeTimeout = window.setTimeout(() => {
-            scroller?.removeAttribute("data-user-interacting");
-        }, 1200);
-    };
-
-    scroller?.addEventListener("pointerdown", pauseMarquee, { passive: true });
-    scroller?.addEventListener("pointerup", resumeMarqueeAfterIdle, { passive: true });
-    scroller?.addEventListener("pointercancel", resumeMarqueeAfterIdle, { passive: true });
-    scroller?.addEventListener("pointerleave", resumeMarqueeAfterIdle, { passive: true });
-    scroller?.addEventListener(
-        "wheel",
-        () => {
-            pauseMarquee();
-            resumeMarqueeAfterIdle();
-        },
-        { passive: true },
-    );
-    scroller?.addEventListener(
-        "scroll",
-        () => {
-            wrapLoopScroll();
-            pauseMarquee();
-            resumeMarqueeAfterIdle();
-        },
-        { passive: true },
-    );
-    scroller?.addEventListener("focusin", pauseMarquee);
-    scroller?.addEventListener("focusout", resumeMarqueeAfterIdle);
     const returningGarage = grid?.hasAttribute("data-returning-garage");
-    if (!returningGarage && !grid?.querySelector("[data-roll-photos], [data-moving-portrait]")) centerLoopScroll();
-    window.addEventListener("resize", centerLoopScroll);
 
     animate(
         Array.from(widgets).filter((widget) =>
-            !widget.closest("[data-roll-photos], [data-moving-portrait]") && !(returningGarage && widget.closest(".garage-link"))
+            !widget.closest("[data-roll-photos], [data-moving-widget]") && !(returningGarage && widget.closest(".garage-link"))
         ),
         { opacity: [0, 1], transform: ["scale(0.001)", "scale(1)"] },
         {

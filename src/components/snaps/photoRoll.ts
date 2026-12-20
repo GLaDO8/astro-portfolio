@@ -170,7 +170,7 @@ export function returnToStack(event: DocumentEventMap["astro:before-preparation"
 		await load();
 		if (event.signal.aborted || event.defaultPrevented) return;
 		const link = event.newDocument.querySelector<HTMLElement>(
-			'[data-widget-grid] a[href="/snaps"]:not([data-home-widget-copy])',
+			'[data-widget-grid] a[href="/snaps"]',
 		);
 		const cards = link?.querySelectorAll<HTMLElement>("[data-polaroid]");
 		if (!link || !cards?.length) return;
@@ -195,11 +195,6 @@ export function returnToStack(event: DocumentEventMap["astro:before-preparation"
 		document.addEventListener(
 			"astro:after-swap",
 			() => {
-				const scroller = link.closest<HTMLElement>(".home-widget-scroller");
-				if (scroller?.clientWidth) {
-					const { left, width } = link.getBoundingClientRect();
-					scroller.scrollLeft += left + width / 2 - innerWidth / 2;
-				}
 				setPaperInsets(cards[0], document.documentElement);
 			},
 			{ once: true, signal: event.signal },
