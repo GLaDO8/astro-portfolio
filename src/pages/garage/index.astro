@@ -1,13 +1,68 @@
 ---
+import { GarageBox } from "@/components/widgets/GarageWidget";
 import Marketplace from "@/features/garage/components/Marketplace";
+import "@/components/widgets/widget-surfaces.css";
 import "@/features/garage/style.css";
 import Page from "@/layouts/Page.astro";
 ---
 
-<Page title="Garage — Shreyas" description="Things from my garage in Bangalore looking for a new home.">
+<Page title="Garage — Shreyas" description="Things from my garage in Bangalore looking for a new home." showNavigation={false}>
     <div class="garage col-span-full font-sans text-primary">
-        <Marketplace client:only="react">
-            <p slot="fallback">Loading the garage…</p>
+        <Marketplace client:load>
+            <GarageBox />
         </Marketplace>
     </div>
 </Page>
+
+<script>
+    document.addEventListener("astro:before-preparation", (event) => {
+        if (event.to.pathname !== "/" || !document.startViewTransition ||
+            matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+        const garage = document.querySelector<HTMLElement>(".garage:has([data-garage-logo])");
+        if (!garage) return;
+        const center = Number(garage.closest("main")?.dataset.garageCenter ?? 0.5);
+        garage.dataset.returningGarage = "";
+        event.signal.addEventListener("abort", () => {
+            delete garage.dataset.returningGarage;
+        }, { once: true });
+
+        document.addEventListener("astro:before-swap", (swap) => {
+            const grid = swap.newDocument.querySelector<HTMLElement>("[data-widget-grid]");
+            const link = grid?.querySelector<HTMLElement>(".garage-link:not([data-home-widget-copy])");
+            const main = grid?.closest("main");
+            if (!grid || !link || !main) return;
+            main.dataset.pageState = "entered";
+            grid.dataset.returningGarage = "";
+
+            // Restore the carousel before the browser measures the destination.
+            document.addEventListener("astro:after-swap", () => {
+                const scroller = link.closest<HTMLElement>(".home-widget-scroller");
+                if (!scroller?.clientWidth) return;
+                const { left, width } = link.getBoundingClientRect();
+                scroller.scrollLeft += left + width / 2 - center * innerWidth;
+            }, { once: true, signal: event.signal });
+
+            swap.viewTransition.finished.then(() => {
+                delete grid.dataset.returningGarage;
+            });
+        }, { once: true, signal: event.signal });
+    });
+</script>
+
+<style>
+    /* Keep large, lazy-loaded originals from blocking the box animation. */
+    :global(main[data-opening-garage]) .garage :global(.product-card img[loading="lazy"]) {
+        display: none;
+    }
+
+    .garage :global(.marketplace-header) {
+        padding-top: 1.5rem;
+    }
+
+    @media (max-width: 22rem) {
+        .garage :global(.box-link svg) {
+            display: none;
+        }
+    }
+</style>

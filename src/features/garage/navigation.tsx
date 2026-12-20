@@ -2,9 +2,10 @@ import type { AnchorHTMLAttributes } from "react";
 import { useEffect, useState } from "react";
 
 export function useQuery() {
-	const [query, setQuery] = useState(() => window.location.search);
+	const [query, setQuery] = useState("");
 	useEffect(() => {
 		const sync = () => setQuery(window.location.search);
+		sync();
 		window.addEventListener("popstate", sync);
 		return () => window.removeEventListener("popstate", sync);
 	}, []);

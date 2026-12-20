@@ -10,7 +10,7 @@ import {
 	useReducedMotion,
 	useTransform,
 } from "motion/react";
-import { useEffect, useId, useRef, useState } from "react";
+import { type Ref, useCallback, useEffect, useId, useRef, useState } from "react";
 // Cardboard 004 (CC0), https://ambientcg.com/view?id=Cardboard004
 import cardboard from "@/assets/widgets/cardboard.webp";
 import fragile from "@/assets/widgets/garage/fragile.svg?url";
@@ -100,10 +100,7 @@ export default function GarageWidget({ copy = false }: { copy?: boolean }) {
 	const visible = useInView(box);
 	const float = useRef<AnimationPlaybackControls | null>(null);
 	const shake = useRef<AnimationPlaybackControls | null>(null);
-	const { frontLeft, frontRight, backRight, backLeft } = rim;
 	const angle = useMotionValue(90);
-	const front = useFlap(frontLeft, frontRight, [21.5, -17], angle);
-	const back = useFlap(backRight, backLeft, [-21.5, 17], angle);
 
 	useEffect(() => {
 		const carton = box.current;
@@ -156,25 +153,79 @@ export default function GarageWidget({ copy = false }: { copy?: boolean }) {
 		};
 	}, [reduced, visible]);
 
-	function fold(link: HTMLAnchorElement) {
-		if (reduced) return;
-		const opening = link.matches(":hover, :focus-visible");
-		setOpen(opening);
-		if (opening) {
-			float.current?.pause();
-			shake.current?.complete();
-		} else {
-			float.current?.play();
-		}
-		// Both flaps hit their stop together, then recoil just a few degrees.
-		const target = opening ? -86 : 90;
-		const start = angle.get();
-		animate(angle, [start, target + (target - start) * 0.025, target], {
-			duration: 0.22,
-			times: [0, 0.74, 1],
-			ease: [[0.32, 0.05, 0.42, 1], "easeOut"],
-		});
-	}
+	const fold = useCallback(
+		(link: HTMLAnchorElement, leaving = false) => {
+			if (reduced || (!leaving && link.hasAttribute("data-opening-garage"))) return;
+			const opening = !leaving && link.matches(":hover, :focus-visible");
+			setOpen(opening);
+			if (opening || leaving) {
+				float.current?.pause();
+				shake.current?.complete();
+			} else {
+				float.current?.play();
+			}
+			// Both flaps hit their stop together, then recoil just a few degrees.
+			const target = opening ? -86 : 90;
+			const start = angle.get();
+			if (start === target && !angle.isAnimating()) return;
+			animate(angle, [start, target + (target - start) * 0.025, target], {
+				duration: 0.22,
+				times: [0, 0.74, 1],
+				ease: [[0.32, 0.05, 0.42, 1], "easeOut"],
+			});
+		},
+		[angle, reduced],
+	);
+
+	useEffect(() => {
+		const carton = box.current?.parentElement;
+		const link = carton?.closest("a");
+		if (!carton || !link || reduced || !("startViewTransition" in document)) return;
+
+		const prepare = (event: DocumentEventMap["astro:before-preparation"]) => {
+			if (event.sourceElement !== link) return;
+			// Close the clicked copy while Astro fetches the marketplace.
+			link.dataset.openingGarage = "";
+			fold(link, true);
+			event.signal.addEventListener(
+				"abort",
+				() => {
+					delete link.dataset.openingGarage;
+					carton.style.removeProperty("view-transition-name");
+					fold(link);
+				},
+				{ once: true },
+			);
+			const load = event.loader;
+			event.loader = async () => {
+				await load();
+				if (event.signal.aborted || event.defaultPrevented) return;
+				const main = event.newDocument.querySelector<HTMLElement>("[data-shell-content]");
+				if (!main?.querySelector("[data-garage-logo]")) return;
+				// A cached page can arrive before the hover animation finishes.
+				angle.jump(90);
+				main.dataset.pageState = "entered";
+				// The mobile carousel can open Garage from any of its three copies.
+				if (link.closest(".home-widget-scroller")?.clientWidth) {
+					const { left, width } = link.getBoundingClientRect();
+					main.dataset.garageCenter = String((left + width / 2) / innerWidth);
+				}
+				carton.style.viewTransitionName = "garage-box";
+				main.dataset.openingGarage = "";
+				document.addEventListener(
+					"astro:before-swap",
+					(swap) => {
+						swap.viewTransition.finished.then(() => {
+							delete main.dataset.openingGarage;
+						});
+					},
+					{ once: true, signal: event.signal },
+				);
+			};
+		};
+		document.addEventListener("astro:before-preparation", prepare);
+		return () => document.removeEventListener("astro:before-preparation", prepare);
+	}, [angle, fold, reduced]);
 
 	const copyProps = copy
 		? { "aria-hidden": true, tabIndex: -1, "data-home-widget-copy": true }
@@ -200,77 +251,82 @@ export default function GarageWidget({ copy = false }: { copy?: boolean }) {
 					animate={{ scale: open ? 1.1 : 1, rotate: open ? 8 : 0 }}
 					transition={{ type: "spring", visualDuration: 0.25, bounce: 0.5 }}
 				>
-					{/* The box's lower edge sits at 80% of the padded viewBox. */}
-					<svg
-						ref={box}
-						aria-hidden="true"
-						viewBox="0 0 224 224"
-						className="relative size-full origin-[50%_80%] overflow-visible"
-					>
-						<g
-							className="widget-surface widget-shadow"
-							fill="white"
-							stroke="white"
-							strokeWidth="12"
-							strokeLinejoin="round"
-						>
-							<path d="M23 73 66 39 196 52 201 151 158 185 28 172Z" />
-							<motion.polygon points={front.points} />
-							<motion.polygon points={back.points} />
-						</g>
-						<path d="M23 73 66 39 196 52 153 86Z" fill="#87552c" />
-						<path d="M23 73 66 39 68 78Z" fill="#754622" />
-						<g transform="matrix(.384 -.304 .045 .884 153 86)">
-							<rect width="112" height="112" fill="#be8c51" />
-							<image href={cardboard.src} width="112" height="112" opacity=".22" />
-							<path d="M40 0H72V38L67 36 64 39 60 37 43 40 40 38Z" fill="#ffe4b4" />
-							<path
-								transform="translate(60 64) scale(1.5)"
-								d="M1 20h22v2H1zM1 8l5-8 5 8H8v10H4V8zm12 0 5-8 5 8h-3v10h-4V8z"
-							/>
-						</g>
-						<g transform="matrix(.855 .0855 .045 .884 23 73)">
-							<rect width="152" height="112" fill="#eac78a" />
-							<image
-								href={cardboard.src}
-								width="152"
-								height="112"
-								preserveAspectRatio="xMidYMid slice"
-								opacity=".18"
-							/>
-							<image
-								href={superSale}
-								x="6"
-								y="4"
-								width="64"
-								height="64"
-								transform="rotate(-5 38 36)"
-							/>
-							<image
-								href={fragile}
-								x="14"
-								y="71"
-								width="55"
-								height="35.5"
-								transform="rotate(6 41.5 88.75)"
-							/>
-							<image
-								href={smiley}
-								x="94"
-								y="54"
-								width="38"
-								height="38"
-								transform="rotate(13 113 73)"
-							/>
-						</g>
-						<motion.polygon points={back.points} fill="#f0d59a" />
-						<motion.polygon points={back.tape} fill="#f9eac3" />
-						<AnimatePresence>{open && visible && <BoxGlow />}</AnimatePresence>
-						<motion.polygon points={front.points} fill="#f0d59a" />
-						<motion.polygon points={front.tape} fill="#f9eac3" />
-					</svg>
+					<GarageBox boxRef={box} angle={angle} open={open && visible} />
 				</motion.div>
 			</div>
 		</a>
+	);
+}
+
+/** The marketplace renders the same carton at rest, with both flaps taped shut. */
+export function GarageBox({
+	boxRef,
+	angle,
+	open = false,
+}: {
+	boxRef?: Ref<SVGSVGElement>;
+	angle?: MotionValue<number>;
+	open?: boolean;
+}) {
+	const closed = useMotionValue(90);
+	const { frontLeft, frontRight, backRight, backLeft } = rim;
+	const flapAngle = angle ?? closed;
+	const front = useFlap(frontLeft, frontRight, [21.5, -17], flapAngle);
+	const back = useFlap(backRight, backLeft, [-21.5, 17], flapAngle);
+	return (
+		<svg
+			ref={boxRef}
+			aria-hidden="true"
+			viewBox="0 0 224 224"
+			className="relative size-full origin-[50%_80%] overflow-visible"
+		>
+			<g
+				className="widget-surface widget-shadow"
+				fill="white"
+				stroke="white"
+				strokeWidth="12"
+				strokeLinejoin="round"
+			>
+				<path d="M23 73 66 39 196 52 201 151 158 185 28 172Z" />
+				<motion.polygon points={front.points} />
+				<motion.polygon points={back.points} />
+			</g>
+			<path d="M23 73 66 39 196 52 153 86Z" fill="#87552c" />
+			<path d="M23 73 66 39 68 78Z" fill="#754622" />
+			<g transform="matrix(.384 -.304 .045 .884 153 86)">
+				<rect width="112" height="112" fill="#be8c51" />
+				<image href={cardboard.src} width="112" height="112" opacity=".22" />
+				<path d="M40 0H72V38L67 36 64 39 60 37 43 40 40 38Z" fill="#ffe4b4" />
+				<path
+					transform="translate(60 64) scale(1.5)"
+					d="M1 20h22v2H1zM1 8l5-8 5 8H8v10H4V8zm12 0 5-8 5 8h-3v10h-4V8z"
+				/>
+			</g>
+			<g transform="matrix(.855 .0855 .045 .884 23 73)">
+				<rect width="152" height="112" fill="#eac78a" />
+				<image
+					href={cardboard.src}
+					width="152"
+					height="112"
+					preserveAspectRatio="xMidYMid slice"
+					opacity=".18"
+				/>
+				<image href={superSale} x="6" y="4" width="64" height="64" transform="rotate(-5 38 36)" />
+				<image
+					href={fragile}
+					x="14"
+					y="71"
+					width="55"
+					height="35.5"
+					transform="rotate(6 41.5 88.75)"
+				/>
+				<image href={smiley} x="94" y="54" width="38" height="38" transform="rotate(13 113 73)" />
+			</g>
+			<motion.polygon points={back.points} fill="#f0d59a" />
+			<motion.polygon points={back.tape} fill="#f9eac3" />
+			<AnimatePresence>{open && <BoxGlow />}</AnimatePresence>
+			<motion.polygon points={front.points} fill="#f0d59a" />
+			<motion.polygon points={front.tape} fill="#f9eac3" />
+		</svg>
 	);
 }

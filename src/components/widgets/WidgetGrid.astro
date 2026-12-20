@@ -327,11 +327,14 @@ const gallery = await Promise.all(
     );
     scroller?.addEventListener("focusin", pauseMarquee);
     scroller?.addEventListener("focusout", resumeMarqueeAfterIdle);
-    if (!grid?.querySelector("[data-roll-photos]")) centerLoopScroll();
+    const returningGarage = grid?.hasAttribute("data-returning-garage");
+    if (!returningGarage && !grid?.querySelector("[data-roll-photos]")) centerLoopScroll();
     window.addEventListener("resize", centerLoopScroll);
 
     animate(
-        Array.from(widgets).filter((widget) => !widget.closest("[data-roll-photos]")),
+        Array.from(widgets).filter((widget) =>
+            !widget.closest("[data-roll-photos]") && !(returningGarage && widget.closest(".garage-link"))
+        ),
         { opacity: [0, 1], transform: ["scale(0.001)", "scale(1)"] },
         {
             delay: stagger(0.09),

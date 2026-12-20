@@ -25,6 +25,39 @@
 		0 0 4px rgb(122 122 122 / 20%);
 }
 
+/* Keep the carton sharp and still while the destination loads. */
+html[data-shell-transitions]
+[data-shell-content][data-page-state]:has([data-opening-garage], [data-returning-garage]) {
+	opacity: 1;
+	filter: none;
+	transform: none;
+	transition: none;
+}
+
+[data-home-widget-track]:has([data-opening-garage]),
+[data-returning-garage] [data-home-widget-track] {
+	animation-play-state: paused;
+}
+
+:is([data-opening-garage], [data-returning-garage]) [data-garage-logo],
+[data-returning-garage] .garage-link:not([data-home-widget-copy]) [data-home-widget] {
+	view-transition-name: garage-box;
+}
+
+[data-returning-garage] .garage-link {
+	pointer-events: none;
+}
+
+::view-transition-group(garage-box) {
+	animation-duration: 500ms;
+	animation-timing-function: cubic-bezier(0.38, 0, 0.16, 1);
+}
+
+::view-transition-old(garage-box),
+::view-transition-new(garage-box) {
+	animation-duration: 500ms;
+}
+
 @media (hover: hover) {
 	/* The garage link handles pointer events for its entire drawing. */
 	:is([data-home-widget], .garage-link):hover .widget-shadow {

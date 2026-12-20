@@ -1,16 +1,17 @@
 import { cn } from "cn";
-import type { FormEvent } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, money, readBox } from "../lib";
 import { QueryLink, useQuery } from "../navigation";
 import type { BoxItem, Product } from "../types";
 import { Arrow, BoxIcon, ErrorMessage, Modal, Photo } from "./ui";
 
-export default function Marketplace() {
+export default function Marketplace({ children }: { children: ReactNode }) {
 	const [products, setProducts] = useState<Product[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState("");
-	const [box, setBox] = useState<BoxItem[]>(readBox);
+	const [savedBox, setBox] = useState<BoxItem[] | null>(null);
+	const box = savedBox ?? [];
 	const [notice, setNotice] = useState("");
 	const { params, navigate } = useQuery();
 	const product = products.find((p) => p.id === params.get("item"));
@@ -32,15 +33,17 @@ export default function Marketplace() {
 		}
 	}, []);
 	useEffect(() => {
+		setBox(readBox());
 		void load();
 	}, [load]);
 	useEffect(() => {
+		if (savedBox === null) return;
 		try {
-			localStorage.setItem("garage.box.v1", JSON.stringify(box));
+			localStorage.setItem("garage.box.v1", JSON.stringify(savedBox));
 		} catch {
 			/* The box still works when storage is unavailable. */
 		}
-	}, [box]);
+	}, [savedBox]);
 	const href = (changes: Record<string, string | null>) => {
 		const next = new URLSearchParams(params);
 		for (const [key, value] of Object.entries(changes)) {
@@ -55,22 +58,31 @@ export default function Marketplace() {
 			setNotice("Your box is full. Send this request before starting another.");
 			return;
 		}
-		setBox((items) => [...items, { id: p.id, title: p.title }]);
+		setBox((items) => [...(items ?? []), { id: p.id, title: p.title }]);
 		setNotice(`${p.title} added to your box.`);
 	};
 	const remove = (id: string) => {
 		const item = box.find((p) => p.id === id);
-		setBox((items) => items.filter((p) => p.id !== id));
+		setBox((items) => (items ?? []).filter((p) => p.id !== id));
 		if (item) setNotice(`${item.title} removed from your box.`);
 	};
 	const close = () => navigate(href({ item: null, box: null }));
 
 	return (
 		<>
-			<header className="site-header shell justify-between">
+			<header className="marketplace-header shell flex items-center justify-between gap-2">
 				<h1 className="wordmark">
-					<a href="/garage" aria-label="Garage home">
-						garage<span className="wordmark-dot">.</span>
+					<a href="/garage" aria-label="Garage home" className="flex items-center gap-1 md:gap-2">
+						<span
+							data-garage-logo
+							className="-ml-1.5 block size-16 md:-ml-2 md:size-20"
+							aria-hidden="true"
+						>
+							{children}
+						</span>
+						<span>
+							garage<span className="wordmark-dot">.</span>
+						</span>
 					</a>
 				</h1>
 				<QueryLink
