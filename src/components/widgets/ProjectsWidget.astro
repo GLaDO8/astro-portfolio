@@ -1,4 +1,10 @@
 ---
+interface Props {
+	onProjectsPage?: boolean;
+}
+
+const { onProjectsPage } = Astro.props;
+
 const spines = [
 	{ name: "Whistl", color: "#ffb923", shadow: "#a8420b", lid: "#ffdb73" },
 	{ name: "Hot Text", color: "#ff5736", shadow: "#99172a", lid: "#ff9279" },
@@ -6,8 +12,14 @@ const spines = [
 ];
 ---
 
-<a href="/work" class="block no-underline" aria-label="Open projects" data-projects>
-    <div data-home-widget>
+<a
+    href={onProjectsPage ? "/" : "/work"}
+    aria-label={onProjectsPage ? "Back to home" : "Open projects"}
+    class="block no-underline"
+    data-widget-link="projects"
+    data-projects
+>
+    <div data-home-widget={onProjectsPage ? undefined : true}>
         <div class="widget-surface widget-shadow relative h-51 w-56 select-none" aria-hidden="true">
             <div class="disc backing"></div>
             <svg viewBox="0 0 224 204" class="relative w-full overflow-visible" font-family="Helvetica Neue, Arial, sans-serif">

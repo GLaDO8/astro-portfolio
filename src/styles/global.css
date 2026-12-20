@@ -59,3 +59,134 @@
 	--font-sans: var(--font-commissioner);
 	--font-mono: var(--font-recursive);
 }
+
+/* Shared widget surfaces */
+@layer components {
+	/* Compensate for each drawing's local scale, leaving the responsive grid zoom
+	   and hover animation free to scale the finished object. */
+	.widget-surface {
+		--widget-unit: calc(1px / var(--widget-scale, 1));
+		--widget-edge: calc(5.25 * var(--widget-unit));
+		--widget-radius: calc(11 * var(--widget-unit));
+		--widget-inner-radius: calc(var(--widget-radius) - var(--widget-edge));
+	}
+
+	/* Prints and record sleeves have nearly square, cut-paper corners. */
+	.widget-print {
+		--widget-radius: calc(2 * var(--widget-unit));
+		--widget-inner-radius: var(--widget-unit);
+	}
+
+	.widget-frame {
+		padding: var(--widget-edge);
+		border-radius: var(--widget-radius);
+		background: white;
+	}
+
+	.widget-art {
+		overflow: hidden;
+		border-radius: var(--widget-inner-radius);
+	}
+
+	/* The artwork covers the inner half of the centered SVG stroke. */
+	.widget-outline {
+		stroke: white;
+		stroke-width: calc(2 * var(--widget-edge));
+		stroke-linejoin: round;
+	}
+
+	/* Cast one shadow from the white backing, separate from shadows within the artwork. */
+	.widget-shadow {
+		filter: drop-shadow(0 var(--widget-unit) calc(2 * var(--widget-unit)) rgb(42 35 29 / 14%))
+			drop-shadow(0 calc(10 * var(--widget-unit)) calc(12 * var(--widget-unit)) rgb(42 35 29 / 17%));
+	}
+
+	.widget-polaroid-shadow {
+		box-shadow:
+			0 4px 12px rgb(0 0 0 / 20%),
+			0 0 4px rgb(122 122 122 / 20%);
+	}
+
+	@media (hover: hover) {
+		/* The garage link handles pointer events for its entire drawing. */
+		:is([data-home-widget], [data-widget-link], .garage-link):hover .widget-shadow {
+			filter: drop-shadow(
+					0 calc(3 * var(--widget-unit)) calc(4 * var(--widget-unit)) rgb(42 35 29 / 10%)
+				)
+				drop-shadow(
+					0 calc(17 * var(--widget-unit)) calc(19 * var(--widget-unit)) rgb(42 35 29 / 19%)
+				);
+		}
+
+		[data-home-widget]:hover .widget-polaroid-shadow {
+			box-shadow:
+				0 10px 20px 2px rgb(0 0 0 / 20%),
+				0 2px 7px rgb(122 122 122 / 14%);
+		}
+	}
+
+	@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+		.widget-shadow {
+			transition: filter 220ms ease-out;
+		}
+
+		.widget-polaroid-shadow {
+			transition: box-shadow 220ms ease-out;
+		}
+	}
+}
+
+/* Shared widget view transitions */
+:is([data-opening-garage], [data-returning-garage]) [data-garage-logo],
+[data-returning-garage] .garage-link [data-home-widget] {
+	view-transition-name: garage-box;
+}
+
+[data-returning-garage] .garage-link {
+	pointer-events: none;
+}
+
+[data-moving-widget] [data-photo-frame] {
+	view-transition-name: photo-frame;
+}
+
+[data-moving-widget="setup"] {
+	view-transition-name: setup-mat;
+}
+
+[data-moving-widget="projects"] {
+	view-transition-name: projects-box;
+}
+
+[data-moving-widget="writings"] .folder {
+	view-transition-name: writings-folder;
+}
+
+::view-transition-group(projects-box),
+::view-transition-group(writings-folder),
+::view-transition-group(setup-mat),
+::view-transition-group(photo-frame),
+::view-transition-group(garage-box) {
+	animation-duration: 800ms;
+	animation-timing-function: linear;
+}
+
+/* The same live folder closes as it moves. A frozen copy would double the sheets. */
+::view-transition-old(writings-folder) {
+	display: none;
+}
+
+::view-transition-new(writings-folder) {
+	animation: none;
+}
+
+::view-transition-old(projects-box),
+::view-transition-new(projects-box),
+::view-transition-old(setup-mat),
+::view-transition-new(setup-mat),
+::view-transition-old(photo-frame),
+::view-transition-new(photo-frame),
+::view-transition-old(garage-box),
+::view-transition-new(garage-box) {
+	animation-duration: 320ms;
+}

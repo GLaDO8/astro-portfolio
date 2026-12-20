@@ -187,6 +187,16 @@ const isDev = import.meta.env.DEV;
                 pointer-events: none;
             }
 
+            /* Keep the shared widget sharp and still while the destination loads. */
+            html[data-shell-transitions="true"] [data-shell-content][data-page-state]:has(
+                [data-opening-garage], [data-returning-garage], [data-moving-widget], [data-opening-roll]
+            ) {
+                opacity: 1;
+                filter: none;
+                transform: none;
+                transition: none;
+            }
+
             @media (prefers-reduced-motion: reduce) {
                 :root {
                     --shell-page-transition-duration: 1ms;

@@ -14,14 +14,6 @@
 	position: absolute;
 }
 
-/* Keep outgoing photos sharp until the browser takes its snapshot. */
-html[data-shell-transitions] [data-shell-content][data-page-state]:has([data-opening-roll]) {
-	opacity: 1;
-	filter: none;
-	transform: none;
-	transition: none;
-}
-
 /* The view transition supplies the paper. Capture just the uncropped photo. */
 [data-snaps-grid] figure[data-flying] {
 	padding: 0;

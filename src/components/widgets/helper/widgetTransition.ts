@@ -53,7 +53,7 @@ function curveGroup(effect: KeyframeEffect, easing: string) {
 	);
 }
 
-// The portrait and the tool mat each link back to their own spot on the homepage.
+// Each shared widget links back to its own spot on the homepage.
 export function prepareWidgetLink(event: DocumentEventMap["astro:before-preparation"]) {
 	if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches)
 		return;
@@ -112,7 +112,12 @@ export async function animateWidgetTransition({
 		const effect = animation.effect;
 		if (!(effect instanceof KeyframeEffect) || !effect.pseudoElement) continue;
 		const layer = getViewAnimationLayerInfo(effect.pseudoElement);
-		if (!layer || !/^(photo-frame|setup-mat|garage-box|(?:roll|stack)-[012])$/.test(layer.layer))
+		if (
+			!layer ||
+			!/^(photo-frame|setup-mat|writings-folder|projects-box|garage-box|(?:roll|stack)-[012])$/.test(
+				layer.layer,
+			)
+		)
 			continue;
 
 		// Keep the paper border in sync with its photo, leaving tape fades alone.

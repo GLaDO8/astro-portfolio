@@ -24,8 +24,8 @@ import things from "@/assets/setup/things3.webp";
 import typeface from "@/assets/setup/typeface.webp";
 import whyFi from "@/assets/setup/whyfi.webp";
 import zed from "@/assets/setup/zed.webp";
+import WidgetPageHeader from "@/components/WidgetPageHeader.astro";
 import SetupWidget from "@/components/widgets/SetupWidget.astro";
-import "@/components/widgets/helper/widget-surfaces.css";
 import Page from "@/layouts/Page.astro";
 
 const apps = [
@@ -184,15 +184,13 @@ const apps = [
     title="Products & workflows — Shreyas Gupta"
     description="The tools and products I use, starting with the apps on my Mac."
     bodyClass="bg-beige"
-    class="md:pt-17"
 >
     <div class="setup col-span-full mx-auto w-full max-w-2xl font-sans text-primary">
-        <a href="/" data-widget-link="setup" class="mx-auto block w-fit no-underline" aria-label="Back to home">
-            <SetupWidget />
-        </a>
-        <h1 class="mt-4 text-center text-4xl font-bold leading-[1.15] tracking-[-0.02em] text-balance md:text-5xl md:leading-[1.1] lg:text-6xl">
-            Products &amp; workflows
-        </h1>
+        <WidgetPageHeader title="Products & workflows">
+            <a href="/" data-widget-link="setup" class="block no-underline" aria-label="Back to home">
+                <SetupWidget />
+            </a>
+        </WidgetPageHeader>
         <p class="intro mx-auto mt-6 max-w-xl text-center text-lg leading-7 tracking-[-0.02em] text-balance sm:text-xl sm:leading-8">
             Every product on this page was me trying to solve paper cuts in my workflows and my way of life, hopefully you find something that solves yours.
         </p>
@@ -224,13 +222,15 @@ const apps = [
 </Page>
 
 <style>
-    .setup:has([data-active]) :is([data-widget-link], h1, .intro, [data-app-link]:not([data-active])) {
+    .setup:has([data-active]) :global(header),
+    .setup:has([data-active]) :is(.intro, [data-app-link]:not([data-active])) {
         opacity: 0.35;
         filter: blur(3px);
     }
 
     @media (prefers-reduced-motion: no-preference) {
-        .setup :is([data-widget-link], h1, .intro, [data-app-link]) {
+        .setup :global(header),
+        .setup :is(.intro, [data-app-link]) {
             transition: opacity 160ms ease-out, filter 160ms ease-out;
         }
     }

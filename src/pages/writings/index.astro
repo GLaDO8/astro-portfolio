@@ -1,6 +1,7 @@
 ---
+import WidgetPageHeader from "@/components/WidgetPageHeader.astro";
+import WritingsWidget from "@/components/widgets/WritingsWidget.astro";
 import Page from "@/layouts/Page.astro";
-import "@/components/widgets/helper/writing-flight.css";
 import { getPublications } from "@/lib/publications";
 
 const writings = await getPublications("writing");
@@ -24,15 +25,11 @@ const jsonLd = {
     <section
         class="col-span-full md:col-span-8 md:col-start-3 lg:col-span-8 lg:col-start-5"
     >
-		<header class="mb-10">
-			<h1
-				class="font-sans font-semibold text-3xl leading-[1.1] tracking-[-0.03em] text-primary text-balance md:text-4xl"
-			>
-				Writings
-			</h1>
-		</header>
+        <WidgetPageHeader title="Writings">
+            <WritingsWidget onWritingsPage />
+        </WidgetPageHeader>
 
-		<div data-writing-list class="flex flex-col gap-5">
+        <div class="mt-10 flex flex-col gap-5">
 			{
 				writings.map((writing) => (
 					<article class="last:pb-0 flex flex-col">

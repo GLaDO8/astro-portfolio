@@ -1,4 +1,6 @@
 ---
+import WidgetPageHeader from "@/components/WidgetPageHeader.astro";
+import ProjectsWidget from "@/components/widgets/ProjectsWidget.astro";
 import Page from "@/layouts/Page.astro";
 import { getPublications } from "@/lib/publications";
 
@@ -12,10 +14,10 @@ const projects = await getPublications("case-study");
     class="bg-beige"
 >
     <section class="col-span-full md:col-span-8 md:col-start-3 lg:col-span-8 lg:col-start-5">
-        <h1 class="mb-10 text-3xl leading-[1.1] font-semibold tracking-[-0.03em] text-primary md:text-4xl">
-            Projects
-        </h1>
-        <ul class="flex flex-col gap-5">
+        <WidgetPageHeader title="Projects">
+            <ProjectsWidget onProjectsPage />
+        </WidgetPageHeader>
+        <ul class="mt-10 flex flex-col gap-5">
             {projects.map(({ href, data }) => (
                 <li>
                     <a href={href} class="block text-lg leading-tight font-medium tracking-[-0.03em] text-primary no-underline hover:opacity-80 md:text-xl">
