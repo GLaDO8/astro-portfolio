@@ -146,3 +146,81 @@ test("MusicWidget gives each vinyl label clipPath a unique id", async () => {
 	assert.deepEqual(new Set(clipIds).size, clipIds.length);
 	assert.deepEqual(clipReferences, clipIds);
 });
+
+test("SoundCloud uses the sleeve and record artwork with a linked, playable preview", async (t) => {
+	const server = await createServer({
+		appType: "custom",
+		logLevel: "silent",
+		root,
+		server: { middlewareMode: true },
+	});
+	t.after(() => server.close());
+	const { default: MusicWidget } = await server.ssrLoadModule(
+		"/src/components/widgets/MusicWidget.tsx",
+	);
+	const html = renderToStaticMarkup(
+		React.createElement(MusicWidget, {
+			songData: {
+				artist: "dekmantel",
+				title: "Mix 502",
+				album: "",
+				albumArt: "https://i1.sndcdn.com/cover.jpg",
+				previewUrl: "",
+				trackUrl: "https://on.soundcloud.com/example",
+				soundCloud: { trackId: "2247212795", startMs: 1868000 },
+			},
+		}),
+	);
+	assert.equal(html.includes("<audio"), false);
+	assert.ok(html.includes('aria-label="Play Mix 502 preview"'));
+	assert.ok(html.includes('href="https://on.soundcloud.com/example"'));
+	assert.ok(!html.includes("SoundCloud ↗"));
+	assert.ok(html.includes('aria-label="Listen to dekmantel - Mix 502 on SoundCloud"'));
+	assert.ok(html.includes('width="320" height="166"'));
+	assert.ok(html.includes('href="https://i1.sndcdn.com/cover.jpg"'));
+	assert.ok(html.includes('src="https://i1.sndcdn.com/cover.jpg"'));
+});
+
+test("SoundCloud resumes in place, stops after 30 seconds and replays from the timestamp", async (t) => {
+	const { bindPreview } = await import("../src/components/widgets/helper/soundCloudPreview.ts");
+	const events = {
+		PLAY: "play",
+		PAUSE: "pause",
+		PLAY_PROGRESS: "progress",
+		FINISH: "finish",
+		ERROR: "error",
+	};
+	const handlers = new Map();
+	const player = {
+		bind: (event, listener) => handlers.set(event, listener),
+		seekTo: t.mock.fn(),
+		play: () => handlers.get("play")(),
+		pause: () => handlers.get("pause")(),
+	};
+	let playing = false;
+	const controls = bindPreview(
+		player,
+		events,
+		1868000,
+		(value) => {
+			playing = value;
+		},
+		assert.fail,
+	);
+	controls.play();
+	assert.equal(player.seekTo.mock.calls[0].arguments[0], 1868000);
+	controls.pause();
+	assert.equal(playing, false);
+	controls.play();
+	assert.equal(player.seekTo.mock.callCount(), 1);
+	handlers.get("progress")({ currentPosition: 1897999 });
+	assert.equal(playing, true);
+	handlers.get("progress")({ currentPosition: 1898000 });
+	assert.equal(playing, false);
+	controls.play();
+	assert.equal(player.seekTo.mock.calls[1].arguments[0], 1868000);
+	handlers.get("finish")();
+	assert.equal(playing, false);
+	controls.play();
+	assert.equal(player.seekTo.mock.calls[2].arguments[0], 1868000);
+});

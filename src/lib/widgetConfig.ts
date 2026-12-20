@@ -9,6 +9,7 @@ export interface SongData {
 	album: string;
 	albumArt: string;
 	previewUrl: string;
+	soundCloud?: { trackId: string; startMs: number };
 	trackUrl: string;
 	vinylSrc?: string;
 	message: string;
@@ -23,6 +24,7 @@ export interface PhotoFrameData {
 interface WidgetToml {
 	song: {
 		url?: string;
+		timestamp?: string | number;
 		query?: string;
 		message: string;
 		label: string;
@@ -155,35 +157,73 @@ export function getWidgetConfig(): WidgetToml {
 	return readWidgetToml();
 }
 
-export async function getSongData(): Promise<SongData> {
-	const config = readWidgetToml();
+function soundCloudStartMs(timestamp: string | number = 0) {
+	if (typeof timestamp === "number" && Number.isFinite(timestamp) && timestamp >= 0) {
+		return Math.round(timestamp * 1000);
+	}
+	if (typeof timestamp === "string" && /^\d+:(?:[0-5]\d:)?[0-5]\d$/.test(timestamp)) {
+		return timestamp.split(":").reduce((seconds, part) => seconds * 60 + Number(part), 0) * 1000;
+	}
+	throw new Error("Expected a SoundCloud timestamp in seconds or M:SS");
+}
 
-	const { message, label } = config.song;
+async function fetchSoundCloud(trackUrl: string, timestamp?: string | number) {
+	const startMs = soundCloudStartMs(timestamp);
+	const url = new URL("https://soundcloud.com/oembed");
+	url.searchParams.set("format", "json");
+	url.searchParams.set("url", trackUrl);
+	const response = await fetch(url, { signal: AbortSignal.timeout(15_000) });
+	if (!response.ok) throw new Error(`SoundCloud returned HTTP ${response.status}`);
+	const embed: { title: string; author_name: string; thumbnail_url?: string; html: string } =
+		await response.json();
+	// Only use the ID from a single-track embed. Never render the returned HTML.
+	const src = embed.html.match(/\bsrc="([^"]+)"/)?.[1];
+	const resource = src && new URL(src.replaceAll("&amp;", "&")).searchParams.get("url");
+	const trackId = resource?.match(/^https?:\/\/api\.soundcloud\.com\/tracks\/(\d+)$/)?.[1];
+	if (!trackId) throw new Error("Expected a public SoundCloud track");
+	const artist = embed.author_name;
+	const suffix = ` by ${artist}`;
+	return {
+		artist,
+		title: embed.title.endsWith(suffix) ? embed.title.slice(0, -suffix.length) : embed.title,
+		album: "",
+		albumArt: embed.thumbnail_url ?? "",
+		previewUrl: "",
+		trackUrl,
+		soundCloud: { trackId, startMs },
+	};
+}
+
+export async function getSongData(song = readWidgetToml().song): Promise<SongData> {
+	const { message, label } = song;
 
 	try {
-		const result = await fetchFromiTunes(config.song);
-		const vinylSrc = await getVinylSrc(result, config.song);
+		if (song.url && /^https?:\/\/(?:(?:www|m|on)\.)?soundcloud\.com\//i.test(song.url)) {
+			return { ...(await fetchSoundCloud(song.url, song.timestamp)), message, label };
+		}
+		const result = await fetchFromiTunes(song);
+		const vinylSrc = await getVinylSrc(result, song);
 		return {
 			artist: result.artistName,
 			title: result.trackName ?? result.collectionName,
 			album: result.collectionName,
 			albumArt: result.artworkUrl100.replace("100x100bb", "600x600bb"),
 			previewUrl: result.previewUrl ?? "",
-			trackUrl: result.trackViewUrl ?? result.collectionViewUrl ?? config.song.url ?? "",
+			trackUrl: result.trackViewUrl ?? result.collectionViewUrl ?? song.url ?? "",
 			vinylSrc,
 			message,
 			label,
 		};
 	} catch (err) {
-		console.warn(`[music] iTunes fetch failed, using fallback:`, err);
-		const fallback = config.song.query ?? config.song.url ?? "Unknown";
+		console.warn("[music] Song lookup failed, using fallback:", err);
+		const fallback = song.query ?? song.url ?? "Unknown";
 		return {
 			artist: fallback,
 			title: "",
 			album: "",
 			albumArt: "",
 			previewUrl: "",
-			trackUrl: config.song.url ?? "",
+			trackUrl: song.url ?? "",
 			message,
 			label,
 		};

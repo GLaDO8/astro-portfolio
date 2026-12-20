@@ -1,8 +1,11 @@
 [song]
-# Provide EITHER url (Apple Music link — exact match) or query (search — best guess)
-url = "https://music.apple.com/in/album/let-me-be-me/277470267?i=277470379"
+# SoundCloud preview starts here and plays for 30 seconds. Use "M:SS" or seconds.
+url = "https://on.soundcloud.com/mSGnEdleuFqrjoLDYE"
+timestamp = "31:08"
+# For Apple Music, replace the two lines above with a link or search query.
+# url = "https://music.apple.com/in/album/let-me-be-me/277470267?i=277470379"
 # query = "Air Modular Mix"
-message = "Found on a YouTube video of a baboon chilling in water."
+message = ""
 label = "WEEKLY OBSESSIONS"
 
 [photoframe]

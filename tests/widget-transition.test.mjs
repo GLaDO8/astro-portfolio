@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { arcOffset } from "../src/components/widgets/widgetTransition.ts";
+import { arcOffset } from "../src/components/widgets/helper/widgetTransition.ts";
 
 test("the frame dips below the straight path and follows the same curve home", () => {
 	const offset = arcOffset(480, -70, 420, 1280);

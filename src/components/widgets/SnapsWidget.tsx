@@ -6,7 +6,7 @@ import {
 	useReducedMotion,
 } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import LocationTape from "./LocationTape";
+import LocationTape from "./helper/LocationTape";
 
 const widgetVariants = {
 	rest: {},

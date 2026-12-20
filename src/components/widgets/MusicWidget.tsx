@@ -6,6 +6,7 @@ import type { SongData } from "@/lib/widgetConfig";
 import messageBubble from "../../assets/widgets/music-bubble.svg?url";
 import pauseIconSvg from "../../assets/widgets/pause.svg?raw";
 import playIconSvg from "../../assets/widgets/play.svg?raw";
+import { useSoundCloudPreview } from "./helper/soundCloudPreview";
 
 const PLAY_ICON_SRC = `data:image/svg+xml,${encodeURIComponent(playIconSvg)}`;
 const PAUSE_ICON_SRC = `data:image/svg+xml,${encodeURIComponent(pauseIconSvg)}`;
@@ -203,18 +204,31 @@ function MusicStripLine({ className, shouldReduceMotion, text }: MusicStripLineP
 
 interface MusicMetadataStripProps {
 	label: string;
+	soundCloudUrl?: string;
 	shouldReduceMotion: boolean | null;
 }
 
-function MusicMetadataStrip({ label, shouldReduceMotion }: MusicMetadataStripProps) {
+function MusicMetadataStrip({ label, soundCloudUrl, shouldReduceMotion }: MusicMetadataStripProps) {
+	const caption = (
+		<MusicStripLine
+			className="text-sm font-semibold"
+			shouldReduceMotion={shouldReduceMotion}
+			text={label}
+		/>
+	);
 	return (
 		<div className="absolute -bottom-2 -left-1 z-40 w-36 rotate-[-2.5deg]">
-			<MusicStripLine
-				key={label}
-				className="text-sm font-semibold"
-				shouldReduceMotion={shouldReduceMotion}
-				text={label}
-			/>
+			{soundCloudUrl ? (
+				<a
+					href={soundCloudUrl}
+					aria-label={`Listen to ${label} on SoundCloud`}
+					className="block no-underline"
+				>
+					{caption}
+				</a>
+			) : (
+				caption
+			)}
 		</div>
 	);
 }
@@ -237,10 +251,15 @@ export default function MusicWidget({ songData }: Props) {
 	const previewUrl = songData.previewUrl.trim();
 	const trackUrl = songData.trackUrl.trim();
 	const previewTitle = songData.title || songData.album || artistName || "song";
-	const canPlayPreview = Boolean(previewUrl);
+	const canPlayPreview = Boolean(previewUrl || songData.soundCloud);
 	const audioRef = useRef<HTMLAudioElement>(null);
 	const [isPlayingPreview, setIsPlayingPreview] = useState(false);
 	const [hasPlaybackError, setHasPlaybackError] = useState(false);
+	const { frameRef, controls } = useSoundCloudPreview(
+		songData.soundCloud,
+		setIsPlayingPreview,
+		setHasPlaybackError,
+	);
 	const previewDisabledReason = getPreviewDisabledReason({
 		canPlayPreview,
 		hasPlaybackError,
@@ -410,6 +429,11 @@ export default function MusicWidget({ songData }: Props) {
 	}, []);
 
 	const togglePreview = useCallback(async () => {
+		if (controls) {
+			if (isPlayingPreview) controls.pause();
+			else controls.play();
+			return;
+		}
 		const audio = audioRef.current;
 		if (!audio || previewDisabledReason) {
 			logMusicWidget(
@@ -445,9 +469,9 @@ export default function MusicWidget({ songData }: Props) {
 			setHasPlaybackError(true);
 			setIsPlayingPreview(false);
 		}
-	}, [getPreviewDebugPayload, previewDisabledReason]);
+	}, [controls, isPlayingPreview, getPreviewDebugPayload, previewDisabledReason]);
 
-	const previewControlLabel = !canPlayPreview
+	const previewControlLabel = previewDisabledReason
 		? `Preview unavailable for ${previewTitle}`
 		: isPlayingPreview
 			? `Pause ${previewTitle} preview`
@@ -476,7 +500,19 @@ export default function MusicWidget({ songData }: Props) {
 			}}
 			transition={{ type: "spring", visualDuration: 0.22, bounce: 0.35 }}
 		>
-			{canPlayPreview ? (
+			{songData.soundCloud ? (
+				// The player needs a full-size canvas to draw its waveform.
+				<div aria-hidden="true" className="absolute size-0 overflow-hidden">
+					<iframe
+						ref={frameRef}
+						title="SoundCloud audio player"
+						width="320"
+						height="166"
+						allow="autoplay; encrypted-media"
+						tabIndex={-1}
+					/>
+				</div>
+			) : previewUrl ? (
 				// biome-ignore lint/a11y/useMediaCaption: Music preview has no spoken dialogue.
 				<audio ref={audioRef} src={previewUrl} preload="auto">
 					{trackUrl ? <a href={trackUrl}>Open on Apple Music</a> : null}
@@ -654,7 +690,7 @@ export default function MusicWidget({ songData }: Props) {
 									isPlayingPreview && "scale-105",
 								)}
 								onClick={togglePreview}
-								disabled={hasPlaybackError}
+								disabled={hasPlaybackError || Boolean(songData.soundCloud && !controls)}
 								data-preview-disabled-reason={previewDisabledReason ?? undefined}
 								aria-label={previewControlLabel}
 								aria-pressed={isPlayingPreview}
@@ -722,6 +758,7 @@ export default function MusicWidget({ songData }: Props) {
 				<MusicMetadataStrip
 					key={metadataLabel}
 					label={metadataLabel}
+					soundCloudUrl={songData.soundCloud ? trackUrl : undefined}
 					shouldReduceMotion={shouldReduceMotion}
 				/>
 			) : null}

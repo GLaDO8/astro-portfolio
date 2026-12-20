@@ -1,6 +1,6 @@
 import { isValidElement, type ReactNode } from "react";
 import GlobalSoundProvider from "../components/GlobalSoundProvider";
-import LocationTape from "../components/widgets/LocationTape";
+import LocationTape from "../components/widgets/helper/LocationTape";
 import { ErrorMessage, Photo } from "../features/garage/components/ui";
 import "./dist/preview.css";
 import "./preview.css";

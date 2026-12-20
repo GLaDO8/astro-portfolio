@@ -4,12 +4,12 @@ import { readLocation } from "@/lib/snap-location.mjs";
 import { snaps } from "@/lib/snaps";
 import type { SongData } from "@/lib/widgetConfig";
 import GarageWidget from "./GarageWidget";
+import PhotoFrameLink from "./helper/PhotoFrameLink.astro";
 import MusicWidget from "./MusicWidget";
-import PhotoFrameLink from "./PhotoFrameLink.astro";
 import SetupWidget from "./SidequestWidget";
 import SnapsWidget from "./SnapsWidget";
 import WritingsWidget from "./WritingsWidget.astro";
-import "./widget-surfaces.css";
+import "./helper/widget-surfaces.css";
 import "../snaps/photo-roll.css";
 
 interface Props {

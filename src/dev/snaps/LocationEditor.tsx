@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import LocationTape from "@/components/widgets/LocationTape";
+import LocationTape from "@/components/widgets/helper/LocationTape";
 
 type Place = { city: string; country: string };
 type Photo = Place & { file: string; date: string; preview: string; original: string };
