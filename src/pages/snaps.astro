@@ -1,7 +1,26 @@
 ---
+import { getImage } from "astro:assets";
 import SnapsGallery from "@/components/snaps/SnapsGallery";
 import SnapsLayout from "@/layouts/SnapsLayout.astro";
 import { snaps } from "@/lib/snaps";
+
+const prints = await Promise.all(
+	snaps.map(async ({ image, ...snap }) => {
+		const photo = await getImage({
+			src: image,
+			width: Math.min(720, image.width),
+			widths: [240, 480, 720, 1344],
+			sizes: "min(44vw, 42rem)",
+			format: "webp",
+			quality: 85,
+		});
+		return {
+			...snap,
+			image: { src: photo.src, width: image.width, height: image.height },
+			srcSet: photo.srcSet.attribute,
+		};
+	}),
+);
 ---
 
 <SnapsLayout
@@ -9,7 +28,7 @@ import { snaps } from "@/lib/snaps";
     description="A collection of photographs by Shreyas Gupta."
     bodyClass="bg-beige"
 >
-    <SnapsGallery snaps={snaps} />
+    <SnapsGallery snaps={prints} />
 </SnapsLayout>
 
 <script>

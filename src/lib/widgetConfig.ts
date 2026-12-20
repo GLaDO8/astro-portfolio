@@ -16,11 +16,6 @@ export interface SongData {
 	label: string;
 }
 
-export interface PhotoFrameData {
-	src: string;
-	alt?: string;
-}
-
 interface WidgetToml {
 	song: {
 		url?: string;
@@ -29,7 +24,6 @@ interface WidgetToml {
 		message: string;
 		label: string;
 	};
-	photoframe: PhotoFrameData;
 }
 
 /** Extract ID and country code from an Apple Music URL */
@@ -151,10 +145,6 @@ function readWidgetToml(): WidgetToml {
 	const tomlPath = join(process.cwd(), "widget.toml");
 	const tomlContent = readFileSync(tomlPath, "utf-8");
 	return parse(tomlContent) as unknown as WidgetToml;
-}
-
-export function getWidgetConfig(): WidgetToml {
-	return readWidgetToml();
 }
 
 function soundCloudStartMs(timestamp: string | number = 0) {

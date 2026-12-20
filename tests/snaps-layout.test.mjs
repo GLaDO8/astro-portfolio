@@ -28,3 +28,17 @@ test("the photo roll uses native vertical scrolling and keeps its two-column fal
 	assert.doesNotMatch(snapsGallery, /onWheel|addEventListener\("wheel"|overflow-x-scroll/);
 	assert.match(snapsGallery, /grid-cols-2/);
 });
+
+test("page content stays visible if transition JavaScript fails to load", () => {
+	assert.doesNotMatch(
+		documentLayout,
+		/<script is:inline>\s*document.documentElement.dataset.shellTransitions/,
+	);
+});
+
+test("the shell starts at its entrance pose without transitioning backward first", () => {
+	assert.match(
+		documentLayout,
+		/\[data-shell-content\]\[data-page-state="entering"\]\s*\{\s*transition:\s*none/,
+	);
+});

@@ -665,7 +665,6 @@ async function archive(request: Request, env: Env): Promise<Response> {
 			event: "health_ingest.archive_failed",
 			message: "Raw health archive failed",
 			ingest_id: ingestId,
-			raw_key: rawKey,
 			error_type: error instanceof Error ? error.name : "UnknownError",
 		});
 		return json({ error: "Archive unavailable" }, 500);
@@ -675,7 +674,6 @@ async function archive(request: Request, env: Env): Promise<Response> {
 		event: "health_ingest.archived",
 		message: "Raw health request archived",
 		ingest_id: ingestId,
-		raw_key: rawKey,
 		bytes: state.bytesRead,
 	});
 
@@ -718,6 +716,10 @@ export default {
 				return json({ error: "Method not allowed" }, 405, { allow: "GET" });
 			}
 
+			// Public liveness is cheap. Authenticated monitoring checks both stores.
+			if (!request.headers.has("authorization")) return json({ status: "ok" });
+			if (!(await isAuthorized(request, env.HEALTH_INGEST_TOKEN)))
+				return json({ error: "Unauthorized" }, 401);
 			return checkBindings(env);
 		}
 

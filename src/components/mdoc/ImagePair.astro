@@ -20,7 +20,7 @@ const image2 = getImageAsset(src2);
 	<figure class="m-0">
 		{
 			image1 ? (
-				<Image src={image1} alt={alt1} loading="lazy" class="w-full rounded-lg" />
+				<Image src={image1} widths={[400, 640, 960, 1440, 1920]} sizes="(max-width: 48rem) 46vw, 26rem" alt={alt1} loading="lazy" class="w-full rounded-lg" />
 			) : (
 				<img
 					src={src1}
@@ -40,7 +40,7 @@ const image2 = getImageAsset(src2);
 	<figure class="m-0">
 		{
 			image2 ? (
-				<Image src={image2} alt={alt2} loading="lazy" class="w-full rounded-lg" />
+				<Image src={image2} widths={[400, 640, 960, 1440, 1920]} sizes="(max-width: 48rem) 46vw, 26rem" alt={alt2} loading="lazy" class="w-full rounded-lg" />
 			) : (
 				<img
 					src={src2}

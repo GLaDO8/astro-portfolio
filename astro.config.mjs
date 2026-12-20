@@ -7,50 +7,29 @@ import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, fontProviders } from "astro/config";
 import { garageDevIntegration } from "./src/dev/garage/integration.mjs";
 import { healthDataPlugin, healthDevIntegration } from "./src/dev/health/healthDevIntegration.mjs";
+import { isLocalRequest } from "./src/dev/local-request.mjs";
 
 const sidequestsPageUrl = new URL("./src/pages/sidequests.astro", import.meta.url);
 
-const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-const readRequestBody = (request) =>
-	new Promise((resolve, reject) => {
-		let body = "";
-
-		request.setEncoding("utf8");
-		request.on("data", (chunk) => {
-			body += chunk;
-		});
-		request.on("end", () => resolve(body));
-		request.on("error", reject);
-	});
-
+const maxEditorBytes = 16 * 1024;
 const updateSidequestItemClass = (source, item) => {
 	if (
+		!/^[a-z0-9-]{1,64}$/.test(item?.id) ||
 		typeof item?.id !== "string" ||
-		typeof item?.className !== "string" ||
-		item.className.includes('"') ||
-		item.className.includes("\n") ||
-		item.className.includes("\r")
+		![item.topRem, item.leftRem].every((value) => Number.isFinite(value) && Math.abs(value) <= 1000)
 	) {
-		throw new Error("Invalid sidequest item payload.");
+		throw new Error("Invalid position.");
 	}
-
 	const sectionPattern = new RegExp(
-		`<section\\b(?=[^>]*\\bdata-sidequest-item="${escapeRegExp(item.id)}")[^>]*>`,
+		`<section\\b(?=[^>]*\\bdata-sidequest-item="${item.id}")[^>]*>`,
 	);
-	const match = source.match(sectionPattern);
-
-	if (!match) {
-		throw new Error(`Could not find sidequest item "${item.id}".`);
-	}
-
-	const nextSection = match[0].replace(/\bclass="[^"]*"/, `class="${item.className}"`);
-
-	if (!/\bclass="[^"]*"/.test(match[0])) {
-		throw new Error(`Could not update sidequest item "${item.id}".`);
-	}
-
-	return source.replace(match[0], nextSection);
+	const section = source.match(sectionPattern)?.[0];
+	if (!section || !/\bclass="[^"]*"/.test(section)) throw new Error("Unknown sidequest.");
+	const updated = section.replace(/\bclass="([^"]*)"/, (_, classes) => {
+		const rest = classes.split(/\s+/).filter((token) => !/^(?:[a-z]+:)?(?:top|left)-/.test(token));
+		return `class="${rest.join(" ")} top-[${item.topRem}rem] left-[${item.leftRem}rem]"`;
+	});
+	return source.replace(section, () => updated);
 };
 
 const sidequestsPositionerPlugin = () => ({
@@ -64,9 +43,35 @@ const sidequestsPositionerPlugin = () => ({
 			}
 
 			try {
-				const payload = JSON.parse(await readRequestBody(request));
+				if (!isLocalRequest(request)) {
+					response.statusCode = 403;
+					response.end();
+					return;
+				}
+				if (request.headers["content-type"]?.split(";")[0] !== "application/json") {
+					response.statusCode = 415;
+					response.end();
+					return;
+				}
+				if (Number(request.headers["content-length"]) > maxEditorBytes) {
+					response.statusCode = 413;
+					response.end();
+					return;
+				}
+				let size = 0;
+				const chunks = [];
+				for await (const chunk of request.iterator({ destroyOnReturn: false })) {
+					size += chunk.length;
+					if (size > maxEditorBytes) {
+						response.statusCode = 413;
+						response.end();
+						return;
+					}
+					chunks.push(chunk);
+				}
+				const payload = JSON.parse(Buffer.concat(chunks).toString("utf8"));
 
-				if (!Array.isArray(payload?.items)) {
+				if (!Array.isArray(payload?.items) || !payload.items.length || payload.items.length > 32) {
 					throw new Error("Expected an items array.");
 				}
 
@@ -158,6 +163,19 @@ export default defineConfig({
 		prefetchAll: true,
 	},
 	vite: {
+		build: {
+			rolldownOptions: {
+				output: {
+					codeSplitting: {
+						// Keep the viewer lazy and cache Three's core and WebGL renderer separately.
+						groups: [
+							{ name: "three-core", test: /\/three\/build\/three\.core\.js$/ },
+							{ name: "three-webgl", test: /\/three\/build\/three\.module\.js$/ },
+						],
+					},
+				},
+			},
+		},
 		server: {
 			watch: {
 				ignored: ["**/.env"],

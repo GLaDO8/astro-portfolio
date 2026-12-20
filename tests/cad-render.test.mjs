@@ -31,3 +31,8 @@ test("CAD model viewer applies the shared material override", () => {
 	assert.match(canvasSource, /setMetallicFactor\(0\.7\)/);
 	assert.match(canvasSource, /setRoughnessFactor\(0\.7\)/);
 });
+
+test("only the canvas loads the viewer when a model approaches the viewport", () => {
+	assert.doesNotMatch(source, /import\("@google\/model-viewer"\)/);
+	assert.match(canvasSource, /observer\.observe\(viewer\)/);
+});

@@ -6,7 +6,7 @@ export type SnapsGalleryItem = {
 	readonly date: string;
 	readonly year: number;
 	readonly caption: string;
-	readonly span: number;
+	readonly srcSet?: string;
 	readonly image: Pick<ImageMetadata, "src" | "width" | "height">;
 };
 
@@ -18,7 +18,7 @@ export default function SnapsGallery({ snaps }: { snaps: readonly SnapsGalleryIt
 				className="relative grid grid-cols-2 items-start gap-6 p-6"
 				aria-label="Photo roll"
 			>
-				{snaps.map(({ src, image, caption, date, year }) => (
+				{snaps.map(({ src, image, srcSet, caption, date, year }) => (
 					<figure
 						key={src}
 						data-snap={src}
@@ -27,6 +27,8 @@ export default function SnapsGallery({ snaps }: { snaps: readonly SnapsGalleryIt
 					>
 						<img
 							className="size-full object-cover"
+							srcSet={srcSet}
+							sizes="min(44vw, 42rem)"
 							src={image.src}
 							alt={caption || `Photograph taken on ${date}, ${year}`}
 							width={image.width}

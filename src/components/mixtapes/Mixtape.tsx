@@ -1,6 +1,8 @@
 import { cn } from "cn";
 import { motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import record from "@/assets/widgets/record content.webp?url";
+import sleeve from "@/assets/widgets/sleeve.webp?url";
 
 const VINYL_LABEL_CLIP_ID = "mixtape-vinyl-label";
 const VINYL_LABEL_PATH =
@@ -209,12 +211,7 @@ export default function Mixtape({ className, mixtape, variant = "compact" }: Pro
 								onPointerCancel={stopScratching}
 								onLostPointerCapture={stopScratching}
 							>
-								<img
-									src="/record content.webp"
-									alt=""
-									className="h-full w-full"
-									draggable={false}
-								/>
+								<img src={record} alt="" className="h-full w-full" draggable={false} />
 								<svg
 									viewBox="0 0 59 59"
 									className="absolute top-1/2 left-1/2 size-9 -translate-x-1/2 -translate-y-1/2"
@@ -247,7 +244,10 @@ export default function Mixtape({ className, mixtape, variant = "compact" }: Pro
 						</motion.div>
 
 						<div className="absolute left-0 top-1 h-[6.8rem] w-[6.8rem] rotate-[-3deg] isolate z-30">
-							<div className="absolute inset-0 z-0 mask-[url(/sleeve.webp)] mask-center mask-no-repeat mask-size-[100%_100%] brightness-110 contrast-110">
+							<div
+								style={{ maskImage: `url("${sleeve}")` }}
+								className="absolute inset-0 z-0 mask-center mask-no-repeat mask-size-[100%_100%] brightness-110 contrast-110"
+							>
 								<img
 									src={mixtape.artworkSrc}
 									alt={artworkAlt}
@@ -256,19 +256,12 @@ export default function Mixtape({ className, mixtape, variant = "compact" }: Pro
 								/>
 							</div>
 							<img
-								src="/sleeve.webp"
+								src={sleeve}
 								alt=""
 								aria-hidden="true"
 								className="pointer-events-none absolute inset-0 z-10 h-full w-full object-cover mix-blend-lighten opacity-100"
 								draggable={false}
 							/>
-							{/*<img
-								src="/sleeve.webp"
-								alt=""
-								aria-hidden="true"
-								className="pointer-events-none absolute inset-0 z-20 h-full w-full object-cover mix-blend-exclusion opacity-60"
-								draggable={false}
-							/>*/}
 						</div>
 					</motion.div>
 				</motion.div>

@@ -10,7 +10,8 @@ export async function verifyPassword(password: string, encoded: string) {
 	const [scheme, iterations, salt, expected] = encoded.split("$");
 	if (
 		scheme !== "pbkdf2-sha256" ||
-		iterations !== "100000" ||
+		// Keep existing admins signed in until their configured hash is rotated.
+		!["100000", "600000"].includes(iterations) ||
 		!/^[a-f0-9]{32}$/.test(salt ?? "") ||
 		!/^[a-f0-9]{64}$/.test(expected ?? "")
 	)
@@ -20,7 +21,12 @@ export async function verifyPassword(password: string, encoded: string) {
 	]);
 	const actual = hex(
 		await crypto.subtle.deriveBits(
-			{ name: "PBKDF2", hash: "SHA-256", salt: encoder.encode(salt), iterations: 100000 },
+			{
+				name: "PBKDF2",
+				hash: "SHA-256",
+				salt: encoder.encode(salt),
+				iterations: Number(iterations),
+			},
 			key,
 			256,
 		),

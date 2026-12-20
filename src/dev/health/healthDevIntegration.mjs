@@ -1,5 +1,6 @@
 import { resolveD1Target, runD1 } from "../../../scripts/health/d1-runner.mjs";
 import { METRIC_AGGREGATION_VERSION } from "../../../scripts/health/metric-definitions.mjs";
+import { isLocalRequest } from "../local-request.mjs";
 
 export const HEALTH_STATE_QUERY = `
 SELECT aggregation_version, status, data_revision, first_local_date, last_local_date,
@@ -233,7 +234,6 @@ export function healthDataPlugin({
 	log = console.info,
 } = {}) {
 	const target = resolveDashboardTarget(env);
-	let dataPromise;
 
 	return {
 		name: "health-dashboard-dev-data",
@@ -248,21 +248,18 @@ export function healthDataPlugin({
 					return;
 				}
 
+				if (!isLocalRequest(request) || request.headers["x-health-dashboard"] !== "1") {
+					response.statusCode = 403;
+					response.end();
+					return;
+				}
 				try {
-					let requestPromise;
-					if (target.mode === "remote") {
-						dataPromise ??= query(target);
-						requestPromise = dataPromise;
-					} else {
-						requestPromise = query(target);
-					}
-					const data = await requestPromise;
+					const data = await query(target);
 					response.statusCode = 200;
 					response.setHeader("Cache-Control", "no-store");
 					response.setHeader("Content-Type", "application/json; charset=utf-8");
 					response.end(JSON.stringify(data));
 				} catch (error) {
-					if (target.mode === "remote") dataPromise = undefined;
 					const backfillRequired = error?.message === "health_rollup_backfill_required";
 					response.statusCode = backfillRequired ? 503 : 500;
 					response.setHeader("Cache-Control", "no-store");

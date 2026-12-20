@@ -7,7 +7,3 @@ timestamp = "31:08"
 # query = "Air Modular Mix"
 message = ""
 label = "WEEKLY OBSESSIONS"
-
-[photoframe]
-src = "/widgets/halftone-photo.webp"
-alt = "Halftone portrait of Shreyas"

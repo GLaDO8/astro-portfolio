@@ -114,6 +114,19 @@ describe("health ingestion routing and validation", () => {
 		expect(response.headers.get("cache-control")).toBe("no-store");
 	});
 
+	it("requires a valid token for the binding check", async () => {
+		for (const [token, expected] of [
+			["invalid", 401],
+			[TOKEN, 200],
+		] as const) {
+			const response = await dispatch(
+				new IncomingRequest("https://health.example/health", {
+					headers: { authorization: `Bearer ${token}` },
+				}),
+			);
+			expect(response.status).toBe(expected);
+		}
+	});
 	it("matches the ingest route and POST method exactly", async () => {
 		const wrongMethod = await dispatch(request(null, {}, "GET"));
 		expect(wrongMethod.status).toBe(405);
@@ -695,6 +708,7 @@ describe("raw archive contract", () => {
 		expect(log).toHaveBeenCalledWith(expect.objectContaining({ event: "health_ingest.archived" }));
 
 		const output = JSON.stringify([...log.mock.calls, ...error.mock.calls, ...warn.mock.calls]);
+		expect(output).not.toContain("raw_key");
 		expect(output).not.toContain("PRIVATE-METRIC");
 		expect(output).not.toContain("PRIVATE-GPS");
 		expect(output).not.toContain(TOKEN);

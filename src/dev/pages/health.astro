@@ -1,6 +1,12 @@
 ---
 import HealthDashboard from "@/components/health/HealthDashboard";
 import Page from "@/layouts/Page.astro";
+
+export const prerender = false;
+
+if (!["localhost", "127.0.0.1", "[::1]"].includes(Astro.url.hostname)) {
+	return new Response(null, { status: 403 });
+}
 ---
 
 <Page

@@ -2,7 +2,12 @@ import { join } from "node:path";
 import type { ImageMetadata } from "astro";
 
 const assetModules = import.meta.glob<ImageMetadata>(
-	"/src/assets/**/*.{avif,gif,jpeg,jpg,png,svg,webp}",
+	// Only directories used by published content belong in this registry.
+	[
+		"/src/assets/notes/{ge-healthcare-precision-challenge,notes-from-lockdown}/**/*.{avif,gif,jpeg,jpg,png,svg,webp}",
+		"/src/assets/case-studies/{hottext,labeling,one-more-whistle}/**/*.{avif,gif,jpeg,jpg,png,svg,webp}",
+		"/src/assets/snaps/*.webp",
+	],
 	{ eager: true, import: "default" },
 );
 

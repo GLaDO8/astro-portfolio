@@ -6,6 +6,8 @@ import type { SongData } from "@/lib/widgetConfig";
 import messageBubble from "../../assets/widgets/music-bubble.svg?url";
 import pauseIconSvg from "../../assets/widgets/pause.svg?raw";
 import playIconSvg from "../../assets/widgets/play.svg?raw";
+import defaultRecord from "../../assets/widgets/record content.webp?url";
+import defaultSleeve from "../../assets/widgets/sleeve.webp?url";
 import { useSoundCloudPreview } from "./helper/soundCloudPreview";
 
 const PLAY_ICON_SRC = `data:image/svg+xml,${encodeURIComponent(playIconSvg)}`;
@@ -122,6 +124,8 @@ function logMusicWidget(
 
 interface Props {
 	songData: SongData;
+	sleeve?: string;
+	record?: string;
 }
 
 interface MusicStripLineProps {
@@ -233,7 +237,11 @@ function MusicMetadataStrip({ label, soundCloudUrl, shouldReduceMotion }: MusicM
 	);
 }
 
-export default function MusicWidget({ songData }: Props) {
+export default function MusicWidget({
+	songData,
+	sleeve = defaultSleeve,
+	record = defaultRecord,
+}: Props) {
 	const isScratching = useRef(false);
 	const [isScratchingRecord, setIsScratchingRecord] = useState(false);
 	const [isRecordVisible, setIsRecordVisible] = useState(true);
@@ -255,7 +263,7 @@ export default function MusicWidget({ songData }: Props) {
 	const audioRef = useRef<HTMLAudioElement>(null);
 	const [isPlayingPreview, setIsPlayingPreview] = useState(false);
 	const [hasPlaybackError, setHasPlaybackError] = useState(false);
-	const { frameRef, controls } = useSoundCloudPreview(
+	const { frameRef, controls, prepare, start, pending } = useSoundCloudPreview(
 		songData.soundCloud,
 		setIsPlayingPreview,
 		setHasPlaybackError,
@@ -429,9 +437,9 @@ export default function MusicWidget({ songData }: Props) {
 	}, []);
 
 	const togglePreview = useCallback(async () => {
-		if (controls) {
-			if (isPlayingPreview) controls.pause();
-			else controls.play();
+		if (songData.soundCloud) {
+			if (isPlayingPreview) controls?.pause();
+			else start();
 			return;
 		}
 		const audio = audioRef.current;
@@ -469,13 +477,24 @@ export default function MusicWidget({ songData }: Props) {
 			setHasPlaybackError(true);
 			setIsPlayingPreview(false);
 		}
-	}, [controls, isPlayingPreview, getPreviewDebugPayload, previewDisabledReason]);
+	}, [
+		controls,
+		isPlayingPreview,
+		getPreviewDebugPayload,
+		previewDisabledReason,
+		songData.soundCloud,
+		start,
+	]);
 
-	const previewControlLabel = previewDisabledReason
-		? `Preview unavailable for ${previewTitle}`
-		: isPlayingPreview
-			? `Pause ${previewTitle} preview`
-			: `Play ${previewTitle} preview`;
+	const previewControlLabel = pending
+		? `Loading ${previewTitle} preview`
+		: hasPlaybackError && songData.soundCloud
+			? `Retry ${previewTitle} preview`
+			: previewDisabledReason
+				? `Preview unavailable for ${previewTitle}`
+				: isPlayingPreview
+					? `Pause ${previewTitle} preview`
+					: `Play ${previewTitle} preview`;
 	const shouldSpinRecord = shouldReduceMotion !== true && isRecordVisible && !isScratchingRecord;
 
 	const vinylVariantParent = {
@@ -514,7 +533,7 @@ export default function MusicWidget({ songData }: Props) {
 				</div>
 			) : previewUrl ? (
 				// biome-ignore lint/a11y/useMediaCaption: Music preview has no spoken dialogue.
-				<audio ref={audioRef} src={previewUrl} preload="auto">
+				<audio ref={audioRef} src={previewUrl} preload="none">
 					{trackUrl ? <a href={trackUrl}>Open on Apple Music</a> : null}
 				</audio>
 			) : null}
@@ -603,7 +622,7 @@ export default function MusicWidget({ songData }: Props) {
 							onLostPointerCapture={stopScratching}
 						>
 							<img
-								src={songData.vinylSrc ?? "/record content.webp"}
+								src={songData.vinylSrc ?? record}
 								alt=""
 								className="h-full w-full"
 								draggable={false}
@@ -665,7 +684,10 @@ export default function MusicWidget({ songData }: Props) {
 							className="pointer-events-none absolute top-[10%] right-[4%] bottom-[13%] w-3 translate-x-full bg-linear-to-r from-black/35 via-black/15 via-40% to-transparent mask-y-from-85% mask-y-to-100%"
 						/>
 						<div className="absolute inset-0 [clip-path:inset(2.7%_round_var(--widget-inner-radius))]">
-							<div className="absolute inset-0 z-0 mask-[url(/sleeve.webp)] mask-center mask-no-repeat mask-size-[100%_100%]">
+							<div
+								style={{ maskImage: `url("${sleeve}")` }}
+								className="absolute inset-0 z-0 mask-center mask-no-repeat mask-size-[100%_100%]"
+							>
 								<img
 									src={albumArt}
 									alt=""
@@ -675,7 +697,7 @@ export default function MusicWidget({ songData }: Props) {
 							</div>
 							{/* Push the texture's dark gray base to black so screen only adds the wear. */}
 							<img
-								src="/sleeve.webp"
+								src={sleeve}
 								alt=""
 								aria-hidden="true"
 								className="pointer-events-none absolute inset-0 z-20 h-full w-full object-cover contrast-145 mix-blend-screen opacity-70"
@@ -690,7 +712,11 @@ export default function MusicWidget({ songData }: Props) {
 									isPlayingPreview && "scale-105",
 								)}
 								onClick={togglePreview}
-								disabled={hasPlaybackError || Boolean(songData.soundCloud && !controls)}
+								onPointerEnter={prepare}
+								onFocus={prepare}
+								onPointerDown={prepare}
+								aria-busy={pending}
+								disabled={pending || (hasPlaybackError && !songData.soundCloud)}
 								data-preview-disabled-reason={previewDisabledReason ?? undefined}
 								aria-label={previewControlLabel}
 								aria-pressed={isPlayingPreview}

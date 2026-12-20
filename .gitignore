@@ -15,3 +15,4 @@ health-data
 
 /.local-data/
 /.vercel/
+/.pnpm-store/

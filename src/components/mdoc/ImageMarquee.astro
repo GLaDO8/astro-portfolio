@@ -32,11 +32,6 @@ const items = imagesStr.split(",,").map((entry) => {
 	return { src: path, alt: alt?.trim() || "", image: getImageAsset(path) };
 });
 
-const durations: Record<string, string> = {
-	slow: "60s",
-	default: "35s",
-	fast: "20s",
-};
 const gapClasses: Record<string, string> = {
 	"1rem": "gap-4",
 };
@@ -149,7 +144,7 @@ if (!gapClass) {
                 el.style.marginLeft = `${-left}px`;
             });
     }
-    positionMarquees();
+    document.addEventListener("astro:page-load", positionMarquees);
     window.addEventListener("resize", positionMarquees);
 </script>
 

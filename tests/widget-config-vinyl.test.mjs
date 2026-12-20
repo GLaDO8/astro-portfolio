@@ -4,8 +4,10 @@ import { createServer } from "vite";
 
 const server = await createServer({
 	appType: "custom",
+	cacheDir: "node_modules/.vite/widget-config-vinyl-tests",
+	optimizeDeps: { noDiscovery: true },
 	logLevel: "silent",
-	server: { middlewareMode: true },
+	server: { middlewareMode: true, watch: null },
 });
 after(() => server.close());
 const { getSongData } = await server.ssrLoadModule("/src/lib/widgetConfig.ts");

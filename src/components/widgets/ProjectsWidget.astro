@@ -1,0 +1,157 @@
+---
+const spines = [
+	{ name: "Whistl", color: "#ffb923", shadow: "#a8420b", lid: "#ffdb73" },
+	{ name: "Hot Text", color: "#ff5736", shadow: "#99172a", lid: "#ff9279" },
+	{ name: "Projects", color: "#2457d8", shadow: "#101965", lid: "#6fa7ff" },
+];
+---
+
+<a href="/work" class="block no-underline" aria-label="Open projects" data-projects>
+    <div data-home-widget>
+        <div class="widget-surface widget-shadow relative h-51 w-56 select-none" aria-hidden="true">
+            <div class="disc backing"></div>
+            <svg viewBox="0 0 224 204" class="relative w-full overflow-visible" font-family="Helvetica Neue, Arial, sans-serif">
+                <defs>
+                    <linearGradient id="box-fold">
+                        <stop stop-color="#fff" stop-opacity=".52" />
+                        <stop offset=".08" stop-color="#fff" stop-opacity=".06" />
+                        <stop offset=".6" stop-opacity=".07" />
+                        <stop offset=".95" stop-opacity=".28" />
+                        <stop offset="1" stop-opacity=".48" />
+                    </linearGradient>
+                    <linearGradient id="box-sky" x2=".3" y2="1">
+                        <stop stop-color="#101764" />
+                        <stop offset=".47" stop-color="#134bef" />
+                        <stop offset=".81" stop-color="#64c6ff" />
+                        <stop offset="1" stop-color="#e7f7ff" />
+                    </linearGradient>
+                    <linearGradient id="box-fin" x2=".9" y2=".5">
+                        <stop stop-color="#690e0c" />
+                        <stop offset=".39" stop-color="#f03208" />
+                        <stop offset=".75" stop-color="#ff9710" />
+                        <stop offset="1" stop-color="#fff683" />
+                    </linearGradient>
+                    <linearGradient id="box-gloss" x2=".7" y2="1">
+                        <stop stop-color="white" stop-opacity=".3" />
+                        <stop offset=".32" stop-color="white" stop-opacity=".04" />
+                        <stop offset=".34" stop-color="white" stop-opacity="0" />
+                        <stop offset=".87" stop-opacity=".04" />
+                        <stop offset="1" stop-opacity=".16" />
+                    </linearGradient>
+                    <path id="box-mark" d="M0 1H9L5 5H-4ZM0 6H9L5 10H-4Z" />
+                    <path id="box-fin-shape" d="M10 0Q20-31 38-8Q32 3 10 0" fill="url(#box-fin)" stroke="#ffc463" stroke-width=".35" />
+                </defs>
+                <path class="widget-outline" fill="white" d="M10 17L108 3L162 21V163L64 177L10 159Z" />
+                {spines.map(({ name, color, shadow, lid }, i) => (
+                    <g transform={`translate(${10 + i * 18} ${17 + i * 6})`}>
+                        <path d="M0 0L98-14L116-8L18 6Z" fill={lid} />
+                        <path d="M0 0L98-14L116-8L18 6Z" fill="url(#box-fold)" />
+                        <g transform="skewY(18.435)">
+                            <rect width="18" height="142" fill={color} />
+                            <path d="M0 114H18V142H0Z" fill={shadow} />
+                            <rect width="18" height="142" fill="url(#box-fold)" />
+                            <use href="#box-mark" transform="translate(7 6) scale(.77)" fill="white" />
+                            <text transform="translate(5 22) rotate(90)" fill="white" font-size="11.5" font-weight="bold" letter-spacing="-.45">{name}</text>
+                            <text x="9" y="133" text-anchor="middle" fill="white" font-size="7" font-weight="bold">0{i + 1}</text>
+                            <path d="M0 .5H18" stroke="white" stroke-opacity=".4" />
+                        </g>
+                    </g>
+                ))}
+                <g transform="translate(64 35) skewY(-8.13)">
+                    <rect width="98" height="142" fill="url(#box-sky)" />
+                    <g fill="white" font-weight="bold">
+                        <use href="#box-mark" transform="translate(10 6) scale(.62)" />
+                        <text x="18" y="12" font-size="6.1" letter-spacing="-.18">Shreyas Gupta</text>
+                        <text x="5" y="36" font-size="24" letter-spacing="-1.3">Projects</text>
+                    </g>
+                    <g transform="translate(49 82) rotate(-24) scale(1.14 .91)">
+                        {Array.from({ length: 30 }, (_, i) => (
+                            <use href="#box-fin-shape" transform={`rotate(${i * 12})`} />
+                        ))}
+                    </g>
+                    <path d="M0 124H98V142H0Z" fill="#101c54" />
+                    <text x="7" y="135" fill="white" font-size="6.5" font-weight="bold" letter-spacing=".28">CD-ROM</text>
+                    <rect width="98" height="142" fill="url(#box-gloss)" />
+                    <path d="M.5 142V.5H98" stroke="white" stroke-opacity=".45" fill="none" />
+                </g>
+            </svg>
+            <div class="disc face">
+                <canvas width="320" height="320" class="size-full"></canvas>
+                <svg viewBox="0 0 240 240" class="absolute inset-0 size-full" fill="#423e39" fill-opacity=".65">
+                    <path id="disc-matrix" d="M96 120a24 24 0 0 0 48 0" fill="none" />
+                    <text font-family="monospace" font-size="5" letter-spacing=".4">
+                        <textPath href="#disc-matrix" startOffset="50%" text-anchor="middle">SG-003 • PROJECTS</textPath>
+                    </text>
+                </svg>
+            </div>
+        </div>
+    </div>
+</a>
+
+<style>
+    .disc {
+        position: absolute;
+        right: -.5rem;
+        top: 5rem;
+        width: 7rem;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        transform: perspective(26rem) rotateX(var(--pitch, 8deg)) rotateY(var(--yaw, -8deg));
+    }
+
+    .backing {
+        outline: var(--widget-edge) solid white;
+    }
+
+    .face {
+        /* Clear spindle hole, moulded plastic hub and the metal layer's inner edge. */
+        background: radial-gradient(closest-side,
+            transparent 12%, #5b514c 12.6%, #fff 13.8%, #edeae3cc 15%, #e1ded6cc 29%,
+            #989089 29.7%, white 30.6%, #f9f8ef 32%, #aa9380 32.6%, #fff8cb 33.7%,
+            #ba792e 34.6%, #302737 35.5%, #100e18 36.5%, transparent 37%);
+    }
+
+    canvas {
+        border-radius: 50%;
+        background: conic-gradient(from var(--glint, 0deg),
+            #2733a6, #232538 27deg, #343974 56deg, #242832 73deg,
+            #353542 103deg, #436aca 116deg, #62e8b8 125deg, #ef685e 134deg,
+            #98565a 146deg, #ff9975 167deg, #fff595 182deg, #9cf5ec 202deg,
+            #8ca4ec 237deg, #f899b4 259deg, #86ecbe 270deg, #aa9871 287deg,
+            #5b5269 300deg, #f37283 312deg, #ffffd7 319deg, #6ff2ff 335deg, #2733a6);
+        mask: radial-gradient(closest-side, transparent 36%, black 37%);
+    }
+
+    .face::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        background: radial-gradient(closest-side, transparent 96%, #443939 97%, #eee9df 98.5%, #766f6d 100%);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .widget-surface, .disc {
+            transition: scale .3s ease-out, translate .35s cubic-bezier(.2,.9,.3,1.3);
+        }
+
+        a:is(:hover, :focus-visible) .widget-surface {
+            scale: 1.05;
+        }
+
+        a:is(:hover, :focus-visible) .disc {
+            translate: .5rem .25rem;
+        }
+    }
+</style>
+
+<script>
+    import { mountDisc } from "./helper/discReflection";
+
+    document.addEventListener("astro:page-load", () => {
+        const widget = document.querySelector<HTMLElement>("[data-projects]");
+        if (!widget) return;
+        const dispose = mountDisc(widget);
+        if (dispose) document.addEventListener("astro:before-swap", dispose, { once: true });
+    });
+</script>

@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import type { FormEvent } from "react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, api, money } from "../lib";
 import { QueryLink, useQuery } from "../navigation";
 import type { GarageRequest, Product, ProductStatus } from "../types";
@@ -15,27 +15,39 @@ export default function Admin() {
 	const { params, navigate } = useQuery();
 	const view = params.get("view") === "requests" ? "requests" : "listings";
 	const edit = params.get("edit");
+	const page = view === "requests" ? Number(params.get("page") ?? 1) : 1;
+	const [newCount, setNewCount] = useState(0);
+	const [hasMore, setHasMore] = useState(false);
+	const loadId = useRef(0);
 	const editing = products.find((p) => p.id === edit);
 	const handleError = useCallback((e: unknown) => {
 		if (e instanceof ApiError && e.status === 401) setAuthenticated(false);
 		setError(e instanceof Error ? e.message : "Something went wrong. Try again.");
 	}, []);
 	const load = useCallback(async () => {
+		const id = ++loadId.current;
 		setLoading(true);
 		setError("");
 		try {
 			const [p, r] = await Promise.all([
-				api<{ products: Product[] }>("/api/garage/admin/products"),
-				api<{ requests: GarageRequest[] }>("/api/garage/admin/requests"),
+				api<{ products: Product[]; newCount: number }>("/api/garage/admin/products"),
+				view === "requests"
+					? api<{ requests: GarageRequest[]; hasMore: boolean }>(
+							`/api/garage/admin/requests?page=${page}`,
+						)
+					: null,
 			]);
+			if (id !== loadId.current) return;
 			setProducts(p.products);
-			setRequests(r.requests);
+			setNewCount(p.newCount);
+			setRequests(r?.requests ?? []);
+			setHasMore(r?.hasMore ?? false);
 		} catch (e) {
-			handleError(e);
+			if (id === loadId.current) handleError(e);
 		} finally {
-			setLoading(false);
+			if (id === loadId.current) setLoading(false);
 		}
-	}, [handleError]);
+	}, [handleError, view, page]);
 	useEffect(() => {
 		api<{ authenticated: boolean }>("/api/garage/session")
 			.then((result) => setAuthenticated(result.authenticated))
@@ -47,6 +59,7 @@ export default function Admin() {
 	async function logout() {
 		try {
 			await api("/api/garage/logout", { method: "POST" });
+			loadId.current++;
 			setAuthenticated(false);
 			setProducts([]);
 			setRequests([]);
@@ -104,7 +117,7 @@ export default function Admin() {
 								className={cn("chip", view === "requests" && "chip-active")}
 								aria-current={view === "requests" ? "page" : undefined}
 							>
-								Requests <span>{requests.filter((r) => r.status === "new").length} new</span>
+								Requests <span>{newCount} new</span>
 							</QueryLink>
 						</nav>
 						<ErrorMessage message={error} />
@@ -185,6 +198,28 @@ export default function Admin() {
 										Refresh
 									</button>
 								</div>
+								{(page > 1 || hasMore) && (
+									<nav className="admin-toolbar" aria-label="Request pages">
+										{page > 1 && (
+											<QueryLink
+												navigate={navigate}
+												className="text-link"
+												href={`/garage/admin?view=requests&page=${page - 1}`}
+											>
+												Previous
+											</QueryLink>
+										)}
+										{hasMore && (
+											<QueryLink
+												navigate={navigate}
+												className="text-link"
+												href={`/garage/admin?view=requests&page=${page + 1}`}
+											>
+												Next
+											</QueryLink>
+										)}
+									</nav>
+								)}
 								{requests.length ? (
 									<div className="requests-list">
 										{requests.map((request) => (
@@ -396,7 +431,7 @@ function ProductEditor({
 							/>
 						</label>
 						<p className="small text-secondary">
-							JPG, PNG, or WebP. Up to 4 MB. Photos are optional.
+							JPG, PNG, or WebP up to 4 MB. Uploaded photos have public links, including drafts.
 						</p>
 						{imageKey || file ? (
 							<button

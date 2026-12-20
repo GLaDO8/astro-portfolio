@@ -22,7 +22,7 @@ const iterations = [
 		iterations.map((iteration) => (
 			<div class="grid gap-6 md:grid-cols-2 md:items-start md:gap-12">
 				<Image
-					src={iteration.image}
+					src={iteration.image} widths={[400, 640, 960, 1440, 1920]} sizes="(max-width: 48rem) 94vw, 24rem"
 					alt={iteration.alt}
 					loading="lazy"
 					class="w-full max-w-sm rounded-xl md:justify-self-end"

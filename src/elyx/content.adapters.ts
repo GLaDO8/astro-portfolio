@@ -14,7 +14,9 @@ import type { SongData } from "../lib/widgetConfig";
 
 export function song({
 	cover = "vinyl-label",
-}: { cover?: "vinyl-label" | "photograph" } = {}): SongData {
+}: {
+	cover?: "vinyl-label" | "photograph";
+} = {}): SongData {
 	return {
 		artist: "The Night Windows",
 		title: "After Hours",
@@ -29,7 +31,9 @@ export function song({
 
 export function mixtape({
 	cover = "vinyl-label",
-}: { cover?: "vinyl-label" | "photograph" } = {}): MixtapeData {
+}: {
+	cover?: "vinyl-label" | "photograph";
+} = {}): MixtapeData {
 	return {
 		title: "Late-night drives",
 		artworkSrc: cover === "photograph" ? snapOne : artwork,
@@ -38,7 +42,9 @@ export function mixtape({
 
 export function github({
 	scenario = "active",
-}: { scenario?: "active" | "quiet" } = {}): GithubData {
+}: {
+	scenario?: "active" | "quiet";
+} = {}): GithubData {
 	return {
 		contributions: Array.from({ length: 40 }, (_, i) => {
 			const level = scenario === "active" ? (i * 7 + Math.floor(i / 3)) % 5 : 0;
@@ -48,9 +54,10 @@ export function github({
 				date: new Date(Date.UTC(2025, 10, 23 + i)).toISOString().slice(0, 10),
 			};
 		}),
-		privateRepos: scenario === "active"
-			? [{ name: "sketchbook", totalCommits: 24, pushedAt: "2025-12-29T12:00:00Z" }]
-			: [],
+		privateRepos:
+			scenario === "active"
+				? [{ name: "sketchbook", totalCommits: 24, pushedAt: "2025-12-29T12:00:00Z" }]
+				: [],
 	};
 }
 
@@ -71,7 +78,6 @@ export function snap(
 		caption: "From the photo roll",
 		date: "December 29",
 		year: 2025,
-		span: 1,
 		image: { src, width: 1200, height: 800 },
 	};
 }

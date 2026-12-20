@@ -8,26 +8,21 @@ import { createServer } from "vite";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-test("MusicWidget SSR emits browser-loadable preview icon URLs", async () => {
-	const server = await createServer({
-		appType: "custom",
-		logLevel: "silent",
-		root,
-		server: {
-			middlewareMode: true,
-		},
-		resolve: {
-			alias: {
-				"@": resolve(root, "src"),
-			},
-		},
-	});
-	after(() => server.close());
+const server = await createServer({
+	appType: "custom",
+	cacheDir: "node_modules/.vite/music-widget-assets-tests",
+	optimizeDeps: { noDiscovery: true },
+	logLevel: "silent",
+	root,
+	server: { middlewareMode: true, watch: null },
+	resolve: { alias: { "@": resolve(root, "src") } },
+});
+after(() => server.close());
+const { default: MusicWidget, getPreviewDisabledReason } = await server.ssrLoadModule(
+	"/src/components/widgets/MusicWidget.tsx",
+);
 
-	const { default: MusicWidget } = await server.ssrLoadModule(
-		"/src/components/widgets/MusicWidget.tsx",
-	);
-
+test("MusicWidget SSR emits browser-loadable preview icon URLs", () => {
 	const html = renderToStaticMarkup(
 		React.createElement(MusicWidget, {
 			songData: {
@@ -47,29 +42,10 @@ test("MusicWidget SSR emits browser-loadable preview icon URLs", async () => {
 	assert.match(html, /aria-label="Play Track preview"/);
 	assert.doesNotMatch(html, /src="file:\/\//);
 	assert.match(html, /src="data:image\/svg\+xml,%3Csvg%2F%3E"/);
-	assert.doesNotMatch(html, /record content\.webp/);
+	assert.doesNotMatch(html, /record(?:%20| )content\.webp/);
 });
 
-test("MusicWidget omits the preview control when no preview is available", async () => {
-	const server = await createServer({
-		appType: "custom",
-		logLevel: "silent",
-		root,
-		server: {
-			middlewareMode: true,
-		},
-		resolve: {
-			alias: {
-				"@": resolve(root, "src"),
-			},
-		},
-	});
-	after(() => server.close());
-
-	const { default: MusicWidget, getPreviewDisabledReason } = await server.ssrLoadModule(
-		"/src/components/widgets/MusicWidget.tsx",
-	);
-
+test("MusicWidget omits the preview control when no preview is available", () => {
 	const html = renderToStaticMarkup(
 		React.createElement(MusicWidget, {
 			songData: {
@@ -94,29 +70,11 @@ test("MusicWidget omits the preview control when no preview is available", async
 		"playback-error",
 	);
 	assert.doesNotMatch(html, /<button/);
-	assert.match(html, /record content\.webp/);
+	assert.match(html, /record(?:%20| )content\.webp/);
 	assert.doesNotMatch(html, /aria-label="Preview unavailable for Track"/);
 });
 
-test("MusicWidget gives each vinyl label clipPath a unique id", async () => {
-	const server = await createServer({
-		appType: "custom",
-		logLevel: "silent",
-		root,
-		server: {
-			middlewareMode: true,
-		},
-		resolve: {
-			alias: {
-				"@": resolve(root, "src"),
-			},
-		},
-	});
-	after(() => server.close());
-
-	const { default: MusicWidget } = await server.ssrLoadModule(
-		"/src/components/widgets/MusicWidget.tsx",
-	);
+test("MusicWidget gives each vinyl label clipPath a unique id", () => {
 	const songData = {
 		artist: "Artist",
 		title: "Track",
@@ -147,17 +105,7 @@ test("MusicWidget gives each vinyl label clipPath a unique id", async () => {
 	assert.deepEqual(clipReferences, clipIds);
 });
 
-test("SoundCloud uses the sleeve and record artwork with a linked, playable preview", async (t) => {
-	const server = await createServer({
-		appType: "custom",
-		logLevel: "silent",
-		root,
-		server: { middlewareMode: true },
-	});
-	t.after(() => server.close());
-	const { default: MusicWidget } = await server.ssrLoadModule(
-		"/src/components/widgets/MusicWidget.tsx",
-	);
+test("SoundCloud uses the sleeve and record artwork with a linked, playable preview", () => {
 	const html = renderToStaticMarkup(
 		React.createElement(MusicWidget, {
 			songData: {
@@ -173,6 +121,7 @@ test("SoundCloud uses the sleeve and record artwork with a linked, playable prev
 	);
 	assert.equal(html.includes("<audio"), false);
 	assert.ok(html.includes('aria-label="Play Mix 502 preview"'));
+	assert.doesNotMatch(html, /<button[^>]* disabled=[^>]*aria-label="Play Mix 502 preview"/);
 	assert.ok(html.includes('href="https://on.soundcloud.com/example"'));
 	assert.ok(!html.includes("SoundCloud ↗"));
 	assert.ok(html.includes('aria-label="Listen to dekmantel - Mix 502 on SoundCloud"'));

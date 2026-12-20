@@ -166,7 +166,10 @@ export default function HealthDashboard() {
 	useEffect(() => {
 		const controller = new AbortController();
 
-		fetch("/__dev/health-data", { signal: controller.signal })
+		fetch("/__dev/health-data", {
+			signal: controller.signal,
+			headers: { "X-Health-Dashboard": "1" },
+		})
 			.then(async (response) => {
 				if (!response.ok) {
 					const payload = (await response.json().catch(() => null)) as { error?: unknown } | null;

@@ -45,6 +45,10 @@ Generate the password hash in a terminal with:
 node src/features/garage/server/admin-password.mjs
 ```
 
+New hashes use 600,000 PBKDF2-SHA256 iterations. Existing 100,000-iteration
+hashes still work. To upgrade, generate a fresh hash, replace `ADMIN_PASSWORD_HASH`
+in the deployment environment and redeploy. This signs out existing sessions.
+
 The first migration creates the isolated `garage` schema. After verifying the
 target database, provide its direct connection as `DATABASE_URL_UNPOOLED`
 and run:
@@ -61,9 +65,12 @@ The migration does not seed sample listings.
   Sign out revokes the session. Changing the hash also invalidates existing sessions.
 - Listings include title, price or free, description, category, brand, original HTTPS link,
   optional photo, and availability. Draft, reserved, and gone listings are hidden from visitors.
-- Photos support JPG, PNG, and WebP, up to **4 MB**, within Vercel Functions’ request-body limit.
-  They are public product photos. Buyer details are stored only in Postgres and returned only
-  to an authenticated admin.
+- Uploads accept single-frame JPG, PNG or WebP images up to 4 MiB and 50 megapixels.
+  The server corrects orientation, removes metadata and stores a WebP up to 1,600 pixels
+  on its longest side. Anyone with the link can view it, even for drafts or abandoned
+  uploads. Older uploads remain unchanged.
+- The listings page loads a count of new requests. Opening the private inbox fetches
+  buyer details for up to 25 requests at a time. Closing a request keeps the record.
 - A request requires a name and at least an email or WhatsApp number with country code. The
   Bangalore checkbox sets the city; unchecking it requires a city name.
 - Requests snapshot current prices and reject unavailable products in one database statement.

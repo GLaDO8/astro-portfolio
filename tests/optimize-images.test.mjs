@@ -62,3 +62,65 @@ test("image optimizer converts assets to webp and rewrites Markdown image refere
 		await rm(workspace, { recursive: true, force: true });
 	}
 });
+
+test("a different same-stem WebP never replaces an original", async () => {
+	const cwd = process.cwd();
+	const dir = await mkdtemp(join(tmpdir(), "image-collision-"));
+	try {
+		process.chdir(dir);
+		await mkdir("public");
+		await writeLargePng("public/photo.png");
+		const original = await readFile("public/photo.png");
+		await writeFile("public/photo.webp", "other");
+		await assert.rejects(optimizeImage("public/photo.png"), /exist|collision/i);
+		assert.deepEqual(await readFile("public/photo.png"), original);
+		assert.equal(await readFile("public/photo.webp", "utf8"), "other");
+	} finally {
+		process.chdir(cwd);
+		await rm(dir, { recursive: true, force: true });
+	}
+});
+
+test("batch conversion checks every destination before changing sources or references", async () => {
+	const { processAll } = await import("../scripts/optimize-images.mjs");
+	const cwd = process.cwd();
+	const dir = await mkdtemp(join(tmpdir(), "image-batch-"));
+	try {
+		process.chdir(dir);
+		await mkdir("public");
+		await mkdir("src");
+		await writeLargePng("public/a.png");
+		await writeLargePng("public/b.png");
+		await writeFile("public/b.webp", "other");
+		const refs = '"/a.png" "/b.png" "/b.webp"';
+		await writeFile("src/page.astro", refs);
+		await assert.rejects(processAll(), /exist|collision/i);
+		assert.equal(await readFile("src/page.astro", "utf8"), refs);
+		await access("public/a.png");
+		assert.equal(await readFile("public/b.webp", "utf8"), "other");
+		await rm("public/b.webp");
+		await processAll();
+		assert.equal(await readFile("src/page.astro", "utf8"), '"/a.webp" "/b.webp" "/b.webp"');
+	} finally {
+		process.chdir(cwd);
+		await rm(dir, { recursive: true, force: true });
+	}
+});
+
+test("an interrupted reference update leaves the original usable", async () => {
+	const cwd = process.cwd();
+	const dir = await mkdtemp(join(tmpdir(), "image-failure-"));
+	try {
+		process.chdir(dir);
+		await mkdir("public");
+		await mkdir("widget.toml");
+		await writeLargePng("public/test.png");
+		const original = await readFile("public/test.png");
+		await assert.rejects(optimizeImage("public/test.png"), { code: "EISDIR" });
+		assert.deepEqual(await readFile("public/test.png"), original);
+		await access("public/test.webp");
+	} finally {
+		process.chdir(cwd);
+		await rm(dir, { recursive: true, force: true });
+	}
+});

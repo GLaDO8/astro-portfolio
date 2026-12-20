@@ -30,3 +30,6 @@ if (!run("pnpm", ["exec", "node", "--test", ...CONTENT_TESTS])) {
 if (!run("pnpm", ["run", "build:astro"])) {
 	process.exit(process.exitCode || 1);
 }
+
+// Check the public build, including assets which have no link in the final HTML.
+run("pnpm", ["exec", "node", "scripts/check-public-output.mjs"]);

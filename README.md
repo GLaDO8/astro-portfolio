@@ -46,10 +46,21 @@ Astro serves the site at `http://localhost:4321` by default.
 Useful commands:
 
 ```sh
-pnpm run build          # optimize images, then build the static site
-pnpm run build:astro    # run Astro build without the image prepass
+pnpm run build          # build the site without rewriting source images
+pnpm run build:astro    # same build, used by content verification
+pnpm images             # explicitly convert source images and rewrite references
 pnpm run preview        # preview the production build locally
 pnpm run verify:changed # focused verification for narrow changes
 pnpm run verify:content # content, Markdoc, and routing verification
 pnpm run check          # Biome checks
 ```
+
+### Publishing images
+
+Keep draft artwork outside `public/` and the published folders listed in
+`src/lib/imageAssets.ts`. Add a folder to that list when publishing its article.
+Run `pnpm verify:content` to check the built pages, social images and excluded originals.
+
+`pnpm images` replaces source images when a smaller WebP is available. It updates
+references before removing the original. Save a copy of any original you need to keep.
+Resolve same-name WebP conflicts before running the command.

@@ -1,2 +1,8 @@
 /.local-data/
 /apps/garage/
+/health-data/
+**/.wrangler/
+/.pnpm-store/
+/src/assets/reachouts/
+/src/assets/case-studies/create-flow/
+**/.DS_Store

@@ -116,6 +116,8 @@ export function prepareRoll(event: DocumentEventMap["astro:before-preparation"])
 			print.frame.style.viewTransitionName = card.style.viewTransitionName = `roll-${index}`;
 			print.image.style.background = `center / cover url("${source.src}")`;
 			const preload = new Image();
+			preload.sizes = print.image.sizes;
+			preload.srcset = print.image.srcset;
 			preload.src = print.image.src;
 			await preload.decode();
 		});

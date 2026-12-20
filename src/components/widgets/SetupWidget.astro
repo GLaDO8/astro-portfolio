@@ -1,0 +1,13 @@
+---
+import { getImage } from "astro:assets";
+import rpi from "@/assets/widgets/rpi.webp";
+import sdcard from "@/assets/widgets/sdcard.webp";
+import SetupWidget from "./SidequestWidget";
+
+const [board, card] = await Promise.all([
+	getImage({ src: rpi, width: 256, quality: 90 }),
+	getImage({ src: sdcard, width: 96, quality: 90 }),
+]);
+---
+
+<SetupWidget board={board.src} card={card.src} client:visible />

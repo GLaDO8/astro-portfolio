@@ -68,7 +68,7 @@ const wrapperClass = cn(
                     !noStroke && imageEdgeShadowClass,
                 )}
             >
-                <Image src={image} alt={alt} loading="lazy" class={imageClass} />
+                <Image src={image} widths={[400, 640, 960, 1440, 1920]} sizes="(max-width: 48rem) 96vw, 60rem" alt={alt} loading="lazy" class={imageClass} />
             </span>
         ) : (
             <img

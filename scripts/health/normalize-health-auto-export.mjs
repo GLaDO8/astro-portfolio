@@ -218,6 +218,13 @@ export function normalizeHealthAutoExport(payload) {
 	const sleepSummaries = [];
 	const seen = new Set();
 	const temperatureDays = new Map();
+	let observedStartMs = Infinity;
+	let observedEndMs = -Infinity;
+	function observe(timestamp) {
+		if (!Number.isFinite(timestamp)) return;
+		observedStartMs = Math.min(observedStartMs, timestamp);
+		observedEndMs = Math.max(observedEndMs, timestamp);
+	}
 	let inputRows = 0;
 	let exactDuplicates = 0;
 	let ignoredRows = 0;
@@ -265,22 +272,16 @@ export function normalizeHealthAutoExport(payload) {
 				temperatureDays.set(dailyKey, normalized.semanticKey);
 			}
 
-			if (isSleep) sleepSummaries.push(normalized);
-			else metricSamples.push(normalized);
+			observe(normalized.observedAtMs);
+			if (isSleep) {
+				observe(normalized.sleepStartMs);
+				observe(normalized.sleepEndMs);
+				sleepSummaries.push(normalized);
+			} else metricSamples.push(normalized);
 		}
 	}
 
-	const timestamps = [
-		...metricSamples.map(({ observedAtMs }) => observedAtMs),
-		...sleepSummaries
-			.flatMap(({ observedAtMs, sleepStartMs, sleepEndMs }) => [
-				observedAtMs,
-				sleepStartMs,
-				sleepEndMs,
-			])
-			.filter(Number.isFinite),
-	];
-	if (timestamps.length === 0) fail("empty_payload", "Payload contains no observations.");
+	if (observedStartMs === Infinity) fail("empty_payload", "Payload contains no observations.");
 
 	return {
 		metricSamples,
@@ -289,7 +290,7 @@ export function normalizeHealthAutoExport(payload) {
 		ignoredRows,
 		ignoredMetrics,
 		exactDuplicates,
-		observedStartMs: Math.min(...timestamps),
-		observedEndMs: Math.max(...timestamps),
+		observedStartMs,
+		observedEndMs,
 	};
 }

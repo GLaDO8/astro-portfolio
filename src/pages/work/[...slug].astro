@@ -69,7 +69,7 @@ const jsonLd = {
             <figure class="col-span-full mb-4 md:col-span-10 md:col-start-2 lg:col-span-12 lg:col-start-3">
                 {heroImage ? (
                     <Image
-                        src={heroImage}
+                        src={heroImage} widths={[400, 640, 960, 1440, 1920]} sizes="(max-width: 48rem) 94vw, 60rem"
                         alt={heroImageAlt}
                         loading="eager"
                         fetchpriority="high"

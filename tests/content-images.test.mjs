@@ -22,14 +22,14 @@ function collectMdocFiles(directory) {
 
 const contentFiles = collectMdocFiles("src/content");
 
-test("content uses Markdown image syntax except for stroke opt-outs", () => {
+test("content uses Markdown image syntax except for explicit layout and stroke options", () => {
 	const offenders = [];
 
 	for (const file of contentFiles) {
 		const source = readFileSync(file, "utf8");
 
 		for (const match of source.matchAll(/{%\s*figure\b([^%]*)\/%}/g)) {
-			if (!/\bnoStroke=true\b/.test(match[1])) {
+			if (!/\b(?:noStroke=true\b|width="(?:wide|extrawide|full)")/.test(match[1])) {
 				offenders.push(file);
 			}
 		}

@@ -1,14 +1,12 @@
 ---
 import { Font } from "astro:assets";
 import { ClientRouter } from "astro:transitions";
-import GlobalSoundProvider from "@/components/GlobalSoundProvider";
 import Navbar from "@/components/Navbar.astro";
 import SEO from "@/components/SEO.astro";
 import "@/styles/global.css";
 import Analytics from "@vercel/analytics/astro";
 import SpeedInsights from "@vercel/speed-insights/astro";
 import { cn } from "cn";
-import DevToolbars from "@/dev/DevToolbars";
 
 interface Props {
 	title: string;
@@ -69,9 +67,6 @@ const isDev = import.meta.env.DEV;
             )
         }
         <ClientRouter />
-        <script is:inline>
-            document.documentElement.dataset.shellTransitions = "true";
-        </script>
         <Analytics />
     </head>
     <body class={bodyClass}>
@@ -90,7 +85,6 @@ const isDev = import.meta.env.DEV;
                 {
                     showNavigation && (
                         <Navbar
-                            currentPath={Astro.url.pathname}
                             class={navClass}
                             blurBackground={navBlurBackground}
                         />
@@ -102,18 +96,25 @@ const isDev = import.meta.env.DEV;
                     data-shell-content
                     data-page-state="entering"
                 >
-                    <GlobalSoundProvider client:load>
-                        <slot />
-                    </GlobalSoundProvider>
+                    <slot />
                 </main>
             </div>
         </div>
-        {isDev && <DevToolbars client:only="react" />}
+        {isDev && <div id="dev-toolbars" transition:persist />}
+        <script>
+            if (import.meta.env.DEV) {
+                import("@/dev/mountToolbars");
+            }
+        </script>
 
         <script>
             import { animateWidgetTransition, prepareWidgetLink } from "@/components/widgets/helper/widgetTransition";
 
+            document.documentElement.dataset.shellTransitions = "true";
             document.addEventListener("astro:before-preparation", prepareWidgetLink);
+            document.addEventListener("astro:before-swap", (event) => {
+                event.newDocument.documentElement.dataset.shellTransitions = "true";
+            });
             document.addEventListener("astro:before-swap", animateWidgetTransition);
 
             const getContent = () =>
@@ -126,19 +127,30 @@ const isDev = import.meta.env.DEV;
                     return;
                 }
 
+                if (content.dataset.pageState !== "entering") return;
                 requestAnimationFrame(() => {
+                    if (!content.isConnected || content.dataset.pageState !== "entering") return;
+                    // Commit the starting pose even if the module and first paint share a frame.
+                    void getComputedStyle(content).opacity;
                     content.dataset.pageState = "entered";
                 });
             };
 
-            const leaveContent = () => {
+            const leaveContent = (event: DocumentEventMap["astro:before-preparation"]) => {
                 const content = getContent();
 
-                if (!content || content.dataset.pageState === "leaving") {
+                if (!content || event.defaultPrevented) {
                     return;
                 }
 
                 content.dataset.pageState = "leaving";
+                const restore = () => {
+                    if (content.isConnected) content.dataset.pageState = "entered";
+                };
+                event.signal.addEventListener("abort", restore, { once: true });
+                queueMicrotask(() => {
+                    if (event.defaultPrevented) restore();
+                });
             };
 
             document.addEventListener("astro:before-preparation", leaveContent);
@@ -165,6 +177,13 @@ const isDev = import.meta.env.DEV;
                     filter var(--shell-page-transition-duration)
                         var(--shell-page-transition-ease);
                 transition-behavior: allow-discrete;
+            }
+
+            html[data-shell-transitions="true"] [data-shell-content][data-page-state="entering"] {
+                transition: none;
+            }
+
+            html[data-shell-transitions="true"] [data-shell-content]:not([data-page-state="entered"]) {
                 will-change: opacity, transform, filter;
             }
 

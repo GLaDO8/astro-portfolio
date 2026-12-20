@@ -209,3 +209,17 @@ test("rejects invalid timestamps and non-finite numeric values", () => {
 		);
 	}
 });
+
+test("large exports retain the first and last observation without exceeding the argument limit", () => {
+	const start = Date.UTC(2026, 0, 1);
+	const data = Array.from({ length: 150000 }, (_, index) => ({
+		date: `${new Date(start + (149999 - index) * 60000).toISOString().slice(0, 19).replace("T", " ")} +0000`,
+		qty: index % 100,
+	}));
+	const result = normalizeHealthAutoExport({
+		data: { metrics: [{ name: "step_count", units: "count", data }] },
+	});
+	assert.equal(result.observedStartMs, start);
+	assert.equal(result.observedEndMs, start + 149999 * 60000);
+	assert.equal(result.metricSamples.length, data.length);
+});

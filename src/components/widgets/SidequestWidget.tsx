@@ -59,7 +59,13 @@ const tools = [
 	},
 ] as const;
 
-export default function SetupWidget() {
+export default function SetupWidget({
+	board = rpi.src,
+	card = sdcard.src,
+}: {
+	board?: string;
+	card?: string;
+}) {
 	const shouldReduceMotion = useReducedMotion();
 	const widget = useRef<HTMLDivElement>(null);
 	const visible = useInView(widget);
@@ -162,7 +168,7 @@ export default function SetupWidget() {
 						className="relative"
 					>
 						<motion.img
-							src={tool.src.src}
+							src={tool.src === sdcard ? card : tool.src === rpi ? board : tool.src.src}
 							alt=""
 							width={tool.src.width}
 							height={tool.src.height}

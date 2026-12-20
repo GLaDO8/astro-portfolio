@@ -8,5 +8,17 @@ overrides:
   'source-map-js@>=1.0.0 <1.2.2': '1.2.2'
   'postcss-selector-parser@>=6.0.0 <6.1.5': '6.1.5'
 
+  'rolldown@>=1.2.0 <1.2.17': '1.2.19'
+  'cross-spawn@>=7 <7.1.1': '7.1.1'
+  'ws@>=8 <8.23.0': '8.23.0'
+  'minimatch@>=11 <11.0.10': '11.0.10'
+  'semver@>=7 <7.8.6': '7.8.6'
+  'semver@>=6 <6.3.2': '6.3.2'
+  'path-to-regexp@6.1.0': '6.3.0'
+  # These consumers still pin the affected major versions.
+  '@mapbox/node-pre-gyp>tar': '8.1.10'
+  'svgo>css-what': '8.1.0'
+  'css-select>css-what': '8.1.0'
+
 # Astro 7.5 requires Node.js 22.23.4 or newer.
 useNodeVersion: 22.24.0

@@ -79,16 +79,32 @@ export function useSoundCloudPreview(
 	const frameRef = useRef<HTMLIFrameElement>(null);
 	const [controls, setControls] = useState<ReturnType<typeof bindPreview>>();
 	const { trackId, startMs } = clip ?? {};
+	const [requested, setRequested] = useState(false);
+	const [pending, setPending] = useState(false);
+	const prepare = () => {
+		if (trackId) setRequested(true);
+	};
+	const start = () => {
+		if (!trackId) return;
+		if (controls) {
+			controls.play();
+			return;
+		}
+		setPending(true);
+		prepare();
+	};
 
 	useEffect(() => {
 		const frame = frameRef.current;
-		if (!frame || !trackId || startMs === undefined) return;
+		if (!requested || !frame || !trackId || startMs === undefined) return;
 
 		let disposed = false;
 		let disconnect: (() => void) | undefined;
 		const fail = () => {
 			if (disposed) return;
 			onPlaying(false);
+			setPending(false);
+			setRequested(false);
 			onError(true);
 		};
 		const timeout = window.setTimeout(fail, 15_000);
@@ -124,7 +140,12 @@ export function useSoundCloudPreview(
 			disconnect?.();
 			setControls(undefined);
 		};
-	}, [trackId, startMs, onPlaying, onError]);
+	}, [requested, trackId, startMs, onPlaying, onError]);
+	useEffect(() => {
+		if (!pending || !controls) return;
+		setPending(false);
+		controls.play();
+	}, [pending, controls]);
 
-	return { frameRef, controls };
+	return { frameRef, controls, prepare, start, pending };
 }

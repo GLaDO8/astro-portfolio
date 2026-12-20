@@ -107,7 +107,7 @@ been reconciled.
 
 The Worker exposes:
 
-- `GET /health`, which verifies both bindings without writing data.
+- `GET /health` returns liveness. Send the ingestion bearer token to check both storage bindings without writing data.
 - `POST /v1/ingest/health-auto-export`, which authenticates a Health Auto Export request and
   archives its unchanged body in R2.
 - `POST /v1/log/count`, which stores one idempotent, manually observed count in D1.

@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import { sessionCookie, sha256, verifyPassword } from "./auth.ts";
 import type { GarageEnv } from "./types.ts";
 import { HttpError, productInput, requestInput } from "./validation.ts";
@@ -59,7 +60,9 @@ async function rateLimit(
 		"INSERT INTO garage.rate_limits (key, attempts, expires_at) VALUES ($1, 1, $2) ON CONFLICT(key) DO UPDATE SET attempts = garage.rate_limits.attempts + 1 RETURNING attempts",
 		[key, (window + 1) * seconds],
 	);
-	await env.db.query("DELETE FROM garage.rate_limits WHERE expires_at < $1", [now]);
+	// Amortize expiry cleanup without a separate cron job.
+	if (Math.random() < 0.02)
+		await env.db.query("DELETE FROM garage.rate_limits WHERE expires_at < $1", [now]);
 	if (!result.rows[0] || result.rows[0].attempts > max)
 		throw new HttpError(429, `Too many attempts. Try again in ${Math.ceil(seconds / 60)} minutes.`);
 }
@@ -134,25 +137,49 @@ async function handle(request: Request, env: GarageEnv): Promise<Response> {
 				input.productIds.length,
 			],
 		);
-		if (
-			!result.rows.length &&
-			!(await env.db.query("SELECT id FROM garage.requests WHERE id = $1", [input.id])).rows.length
-		)
-			throw new HttpError(
-				409,
-				"Something in your box is no longer available. Refresh the page, review your box, and try again.",
-			);
+		if (!result.rows.length) {
+			const previous = (
+				await env.db.query<{
+					name: string;
+					email: string;
+					whatsapp: string;
+					city: string;
+					items: { id: string }[];
+				}>("SELECT name,email,whatsapp,city,items FROM garage.requests WHERE id=$1", [input.id])
+			).rows[0];
+			if (!previous)
+				throw new HttpError(
+					409,
+					"Something in your box is no longer available. Refresh the page, review your box, and try again.",
+				);
+			if (
+				previous.name !== input.name ||
+				previous.email !== input.email ||
+				previous.whatsapp !== input.whatsapp ||
+				previous.city !== input.city ||
+				previous.items.length !== input.productIds.length ||
+				!previous.items.every((item) => input.productIds.includes(item.id))
+			) {
+				throw new HttpError(
+					409,
+					"This request was already sent with different details. Reopen your box to start a new request.",
+				);
+			}
+		}
 		return json({ ok: true, id: input.id }, 201);
 	}
 	if (path.startsWith("/api/garage/admin/")) {
 		if (!(await session(request, env)))
 			throw new HttpError(401, "Your session has ended. Sign in again.");
-		if (path === "/api/garage/admin/products" && request.method === "GET")
-			return json({
-				products: (
-					await env.db.query(`SELECT ${columns} FROM garage.products ORDER BY created_at DESC, id`)
-				).rows,
-			});
+		if (path === "/api/garage/admin/products" && request.method === "GET") {
+			const [products, counts] = await Promise.all([
+				env.db.query(`SELECT ${columns} FROM garage.products ORDER BY created_at DESC, id`),
+				env.db.query<{ count: number }>(
+					"SELECT count(*)::int AS count FROM garage.requests WHERE status='new'",
+				),
+			]);
+			return json({ products: products.rows, newCount: counts.rows[0].count });
+		}
 		const productMatch = path.match(/^\/api\/garage\/admin\/products\/([a-f0-9-]{36})$/);
 		if (
 			(path === "/api/garage/admin/products" && request.method === "POST") ||
@@ -193,28 +220,39 @@ async function handle(request: Request, env: GarageEnv): Promise<Response> {
 		}
 		if (path === "/api/garage/admin/photos" && request.method === "POST") {
 			const bytes = await limitedBody(request, 4 * 1024 * 1024);
-			const kind =
-				bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
-					? "jpg"
-					: [137, 80, 78, 71, 13, 10, 26, 10].every((b, i) => bytes[i] === b)
-						? "png"
-						: new TextDecoder().decode(bytes.slice(0, 4)) === "RIFF" &&
-								new TextDecoder().decode(bytes.slice(8, 12)) === "WEBP"
-							? "webp"
-							: null;
-			if (!kind) throw new HttpError(400, "Choose a JPG, PNG, or WebP photo under 4 MB.");
-			const key = `${crypto.randomUUID()}.${kind}`;
-			await env.photos.put(key, bytes, `image/${kind === "jpg" ? "jpeg" : kind}`);
+			let photo: Buffer;
+			try {
+				const image = sharp(bytes, { limitInputPixels: 50_000_000, failOn: "warning" });
+				const { format, pages } = await image.metadata();
+				if (!["jpeg", "png", "webp"].includes(format) || (pages ?? 1) > 1)
+					throw new Error("Unsupported photo");
+				// Public storage only receives a resized, orientation-corrected copy without metadata.
+				photo = await image
+					.rotate()
+					.resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true })
+					.webp({ quality: 88 })
+					.toBuffer();
+			} catch {
+				throw new HttpError(
+					400,
+					"Choose a valid JPG, PNG, or WebP photo under 4 MB and 50 megapixels.",
+				);
+			}
+			const key = `${crypto.randomUUID()}.webp`;
+			await env.photos.put(key, photo, "image/webp");
 			return json({ key }, 201);
 		}
-		if (path === "/api/garage/admin/requests" && request.method === "GET")
-			return json({
-				requests: (
-					await env.db.query(
-						'SELECT id, name, email, whatsapp, city, items, status, created_at AS "createdAt" FROM garage.requests ORDER BY created_at DESC, id',
-					)
-				).rows,
-			});
+		if (path === "/api/garage/admin/requests" && request.method === "GET") {
+			const page = Number(url.searchParams.get("page") ?? 1);
+			if (!Number.isSafeInteger(page) || page < 1 || page > 1000000)
+				throw new HttpError(400, "Invalid page.");
+			const pageSize = 25;
+			const { rows } = await env.db.query(
+				'SELECT id, name, email, whatsapp, city, items, status, created_at AS "createdAt" FROM garage.requests ORDER BY created_at DESC, id LIMIT $1 OFFSET $2',
+				[pageSize + 1, (page - 1) * pageSize],
+			);
+			return json({ requests: rows.slice(0, pageSize), hasMore: rows.length > pageSize });
+		}
 		const requestMatch = path.match(/^\/api\/garage\/admin\/requests\/([a-f0-9-]{36})$/);
 		if (requestMatch && request.method === "PATCH") {
 			const { status } = await body(request);

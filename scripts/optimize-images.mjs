@@ -1,6 +1,7 @@
 #!/usr/bin/env node
+import { randomUUID } from "node:crypto";
 import { watch } from "node:fs";
-import { readdir, readFile, rename, stat, unlink, writeFile } from "node:fs/promises";
+import { link, readdir, readFile, rename, stat, unlink, writeFile } from "node:fs/promises";
 import { basename, dirname, extname, isAbsolute, join, relative, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import sharp from "sharp";
@@ -36,7 +37,7 @@ async function* walk(dir) {
 	for (const entry of entries) {
 		const path = join(dir, entry.name);
 		if (entry.isDirectory()) yield* walk(path);
-		else yield path;
+		else if (entry.isFile()) yield path;
 	}
 }
 
@@ -94,7 +95,7 @@ async function getFileSize(filePath) {
 	}
 }
 
-export async function updateReferences(oldPath, newPath, imageRoot) {
+async function updateReferences(conversions) {
 	const files = [];
 
 	for (const dir of SEARCH_DIRS) {
@@ -107,83 +108,94 @@ export async function updateReferences(oldPath, newPath, imageRoot) {
 	}
 
 	for (const rootFile of SEARCH_ROOT_FILES) {
-		try {
-			await stat(rootFile);
-			files.push(rootFile);
-		} catch {}
+		if ((await getFileSize(rootFile)) !== undefined) files.push(rootFile);
 	}
 
 	for (const file of files) {
 		const content = await readFile(file, "utf-8");
 		let updatedContent = content;
 
-		for (const [oldRef, newRef] of getReferencePairs(file, oldPath, newPath, imageRoot)) {
-			updatedContent = updatedContent.replaceAll(oldRef, newRef);
+		for (const { filePath, webpPath, imageRoot } of conversions) {
+			for (const [oldRef, newRef] of getReferencePairs(file, filePath, webpPath, imageRoot)) {
+				updatedContent = updatedContent.replaceAll(oldRef, newRef);
+			}
 		}
 
 		if (updatedContent !== content) {
-			await writeFile(file, updatedContent);
+			const temp = `${file}.${randomUUID()}.tmp`;
+			try {
+				await writeFile(temp, updatedContent, { flag: "wx", mode: (await stat(file)).mode });
+				await rename(temp, file);
+			} finally {
+				await unlink(temp).catch((error) => {
+					if (error.code !== "ENOENT") throw error;
+				});
+			}
 			console.log(`  ↳ updated ${relative(".", file)}`);
 		}
 	}
 }
 
-export async function optimizeImage(filePath) {
-	const imageRoot = getImageRoot(filePath);
-
-	if (!imageRoot) {
-		throw new Error(`No image root configured for ${filePath}`);
-	}
-
-	const ext = extname(filePath);
-	const webpPath = `${filePath.slice(0, -ext.length)}.webp`;
+async function convert({ filePath, webpPath }) {
 	const originalSize = (await stat(filePath)).size;
-	const tempWebpPath = `${webpPath}.${process.pid}.tmp`;
-
-	await sharp(filePath).webp({ quality: WEBP_QUALITY }).toFile(tempWebpPath);
-
-	const generatedSize = (await stat(tempWebpPath)).size;
-	const existingWebpSize = await getFileSize(webpPath);
-	const shouldReuseExistingWebp =
-		existingWebpSize !== undefined && existingWebpSize <= generatedSize;
-	const newSize = shouldReuseExistingWebp ? existingWebpSize : generatedSize;
-
-	if (newSize >= originalSize) {
-		await unlink(tempWebpPath);
-		const sizeKB = (originalSize / 1024).toFixed(1);
-		const webpSizeKB = (newSize / 1024).toFixed(1);
-		console.log(`↷ skipped ${relative(".", filePath)}  original ${sizeKB}KB, webp ${webpSizeKB}KB`);
-		return false;
+	const tempWebpPath = `${webpPath}.${randomUUID()}.tmp`;
+	let newSize;
+	try {
+		const result = await sharp(filePath)
+			.rotate()
+			.webp({ quality: WEBP_QUALITY })
+			.toFile(tempWebpPath);
+		newSize = result.size;
+		if (newSize >= originalSize) return false;
+		// Exclusive creation also protects against a destination appearing mid-conversion.
+		await link(tempWebpPath, webpPath);
+	} finally {
+		await unlink(tempWebpPath).catch((error) => {
+			if (error.code !== "ENOENT") throw error;
+		});
 	}
-
-	if (shouldReuseExistingWebp) {
-		await unlink(tempWebpPath);
-	} else {
-		await rename(tempWebpPath, webpPath);
-	}
-
-	const savings = ((1 - newSize / originalSize) * 100).toFixed(1);
-	const sizeKB = (newSize / 1024).toFixed(1);
-
-	await updateReferences(filePath, webpPath, imageRoot);
-	await unlink(filePath);
-
-	console.log(`✓ ${relative(".", filePath)} → .webp  ${sizeKB}KB  (${savings}% smaller)`);
 	return true;
 }
 
-export async function processAll() {
-	let count = 0;
-
-	for (const { dir } of IMAGE_ROOTS) {
-		for await (const filePath of walk(dir)) {
-			if (shouldProcess(filePath)) {
-				const optimized = await optimizeImage(filePath);
-				if (optimized) count++;
-			}
-		}
+async function optimizeImages(paths) {
+	const destinations = new Set();
+	const planned = [];
+	for (const filePath of paths) {
+		const imageRoot = getImageRoot(filePath);
+		if (!imageRoot) throw new Error(`No image root configured for ${filePath}`);
+		const webpPath = `${filePath.slice(0, -extname(filePath).length)}.webp`;
+		if (destinations.has(webpPath) || (await getFileSize(webpPath)) !== undefined)
+			throw new Error(`Destination already exists: ${webpPath}`);
+		destinations.add(webpPath);
+		planned.push({ filePath, webpPath, imageRoot });
 	}
 
+	const converted = [];
+	for (const item of planned) {
+		if (await convert(item)) converted.push(item);
+	}
+	if (!converted.length) return 0;
+	// Keep both versions usable until all reference updates have succeeded.
+	await updateReferences(converted);
+	for (const { filePath } of converted) {
+		await unlink(filePath);
+		console.log(`✓ ${relative(".", filePath)} → .webp`);
+	}
+	return converted.length;
+}
+
+export async function optimizeImage(filePath) {
+	return (await optimizeImages([filePath])) > 0;
+}
+
+export async function processAll() {
+	const paths = [];
+	for (const { dir } of IMAGE_ROOTS) {
+		for await (const path of walk(dir)) {
+			if (shouldProcess(path)) paths.push(path);
+		}
+	}
+	const count = await optimizeImages(paths);
 	if (count === 0) console.log("No images optimized.");
 	else console.log(`\nOptimized ${count} image${count > 1 ? "s" : ""}.`);
 }

@@ -40,7 +40,7 @@ function createMiddlewareHarness(plugin) {
 		},
 	});
 
-	return async function request(method = "GET") {
+	return async function request(method = "GET", host = "localhost:4321", remoteAddress = "::1") {
 		const headers = new Map();
 		let body = "";
 		const response = {
@@ -52,7 +52,10 @@ function createMiddlewareHarness(plugin) {
 				body = value;
 			},
 		};
-		await handler({ method }, response);
+		await handler(
+			{ method, headers: { host, "x-health-dashboard": "1" }, socket: { remoteAddress } },
+			response,
+		);
 		return { statusCode: response.statusCode, headers, body };
 	};
 }
@@ -541,4 +544,41 @@ test("returns no Apple Health range when every Apple Health value is missing", (
 		}),
 		null,
 	);
+});
+
+test("local dashboard rejects forwarded and non-loopback callers before querying", async () => {
+	const request = createMiddlewareHarness(
+		healthDataPlugin({ env: {}, queryHealthData: async () => assert.fail(), log: () => {} }),
+	);
+	assert.equal((await request("GET", "shared.example")).statusCode, 403);
+	assert.equal((await request("GET", "localhost:4321", "192.0.2.1")).statusCode, 403);
+});
+
+test("position editor requires same-origin JSON from a local connection", async () => {
+	const plugin = astroConfig.vite.plugins.find(
+		(p) => p.name === "sidequests-positioner-dev-server",
+	);
+	let handler;
+	plugin.configureServer({
+		middlewares: {
+			use(_path, fn) {
+				handler = fn;
+			},
+		},
+	});
+	const request = async (origin, type, size = "2") => {
+		const response = { end() {}, setHeader() {} };
+		await handler(
+			{
+				method: "POST",
+				socket: { remoteAddress: "::1" },
+				headers: { host: "localhost:4321", origin, "content-type": type, "content-length": size },
+			},
+			response,
+		);
+		return response.statusCode;
+	};
+	assert.equal(await request("https://other.example", "application/json"), 403);
+	assert.equal(await request("http://localhost:4321", "text/plain"), 415);
+	assert.equal(await request("http://localhost:4321", "application/json", "100000"), 413);
 });

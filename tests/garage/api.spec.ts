@@ -1,7 +1,10 @@
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
+import sharp from "sharp";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { verifyPassword } from "../../src/features/garage/server/auth";
 import { handleRequest } from "../../src/features/garage/server/index";
+import { hashPassword } from "../../src/features/garage/server/password.mjs";
 import * as production from "../../src/features/garage/server/production";
 import type { GarageEnv } from "../../src/features/garage/server/types";
 import { ALL } from "../../src/pages/api/garage/[...path]";
@@ -88,6 +91,12 @@ beforeEach(async () => {
 	);
 });
 
+it("generates and verifies the current admin password cost", async () => {
+	const hash = hashPassword("synthetic-garage-password");
+	expect(hash.startsWith("pbkdf2-sha256$600000$")).toBe(true);
+	expect(await verifyPassword("synthetic-garage-password", hash)).toBe(true);
+	expect(await verifyPassword("wrong", hash)).toBe(false);
+});
 describe("catalog and requests on Postgres", () => {
 	it("runs the same handlers through Astro’s Garage API endpoint", async () => {
 		const runtime = vi.spyOn(production, "productionEnv").mockReturnValue(env);
@@ -147,6 +156,14 @@ describe("catalog and requests on Postgres", () => {
 		expect(saved.rows).toHaveLength(1);
 		expect(saved.rows[0].city).toBe("Bangalore");
 		expect(saved.rows[0].items[0].pricePaise).toBe(120050);
+	});
+	it("rejects a retry that changes an existing request", async () => {
+		const input = requestData();
+		expect((await call("/api/garage/requests", "POST", input)).status).toBe(201);
+		expect(
+			(await call("/api/garage/requests", "POST", { ...input, email: "changed@example.org" }))
+				.status,
+		).toBe(409);
 	});
 	it("rejects the whole box if any item is unavailable", async () => {
 		expect(
@@ -307,6 +324,24 @@ describe("owner access and listings", () => {
 				(await call("/api/garage/admin/products", "POST", { ...input, ...patch }, cookie)).status,
 			).toBe(400);
 	});
+	it("limits customer records to a page and reports the total new count separately", async () => {
+		const cookie = await login();
+		await db.query(
+			"INSERT INTO garage.requests (id,name,email,whatsapp,city,items) SELECT i::text,'Test','test@example.org','','City','[]'::jsonb FROM generate_series(1,26) AS i",
+		);
+		const listings = await (
+			await call("/api/garage/admin/products", "GET", undefined, cookie)
+		).json();
+		expect(listings.newCount).toBe(26);
+		const inbox = await (await call("/api/garage/admin/requests", "GET", undefined, cookie)).json();
+		expect(inbox.requests).toHaveLength(25);
+		expect(inbox.hasMore).toBe(true);
+		const next = await (
+			await call("/api/garage/admin/requests?page=2", "GET", undefined, cookie)
+		).json();
+		expect(next.requests).toHaveLength(1);
+		expect(next.hasMore).toBe(false);
+	});
 	it("shows requests privately and updates progress", async () => {
 		const input = requestData();
 		await call("/api/garage/requests", "POST", input);
@@ -340,12 +375,20 @@ describe("owner access and listings", () => {
 			);
 		expect((await upload(new TextEncoder().encode("<svg></svg>"))).status).toBe(400);
 		expect((await upload(new Uint8Array(4 * 1024 * 1024 + 1))).status).toBe(413);
-		const saved = await upload(new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 0]));
+		expect((await upload(new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 0]))).status).toBe(400);
+		const png = await sharp({ create: { width: 32, height: 24, channels: 3, background: "white" } })
+			.withMetadata()
+			.png()
+			.toBuffer();
+		const saved = await upload(png);
 		expect(saved.status).toBe(201);
 		const { key } = await saved.json();
 		const photo = await call(`/api/garage/images/${key}`);
 		expect(photo.status).toBe(200);
-		expect(photo.headers.get("Content-Type")).toBe("image/png");
+		expect(photo.headers.get("Content-Type")).toBe("image/webp");
+		const metadata = await sharp(Buffer.from(await photo.arrayBuffer())).metadata();
+		expect(metadata.width).toBe(32);
+		expect(metadata.exif).toBeUndefined();
 		expect((await call(`/api/garage/images/${key}`, "HEAD")).body).toBeNull();
 	});
 });

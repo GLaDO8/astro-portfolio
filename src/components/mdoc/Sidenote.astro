@@ -35,7 +35,7 @@ const localImage = getImageAsset(image);
         image &&
             (localImage ? (
                 <Image
-                    src={localImage}
+                    src={localImage} widths={[400, 640, 960, 1440, 1920]} sizes="(min-width: 64rem) 17.5rem, 94vw"
                     alt={imageAlt}
                     loading="lazy"
                     class="w-full mt-0 mb-0"

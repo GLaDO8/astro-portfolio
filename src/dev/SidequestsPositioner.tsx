@@ -7,7 +7,6 @@ type EditableItem = {
 	rect: DOMRect;
 	topRem: number;
 	leftRem: number;
-	className: string;
 };
 
 type DragState = {
@@ -80,7 +79,6 @@ const readItems = (): EditableItem[] =>
 			rect: element.getBoundingClientRect(),
 			topRem: top,
 			leftRem: left,
-			className: element.className,
 		};
 	});
 
@@ -212,6 +210,10 @@ export default function SidequestsPositioner() {
 		const nextItems = readItems();
 
 		setItems(nextItems);
+		if (!nextItems.some((item) => item.element.style.top)) {
+			setEnabled(false);
+			return;
+		}
 		setSaveStatus("saving");
 
 		const response = await fetch("/__dev/sidequests-positioner", {
@@ -220,10 +222,13 @@ export default function SidequestsPositioner() {
 				"Content-Type": "application/json",
 			},
 			body: JSON.stringify({
-				items: nextItems.map((item) => ({
-					id: item.id,
-					className: item.className,
-				})),
+				items: nextItems
+					.filter((item) => item.element.style.top)
+					.map((item) => ({
+						id: item.id,
+						topRem: item.topRem,
+						leftRem: item.leftRem,
+					})),
 			}),
 		});
 

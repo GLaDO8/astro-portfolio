@@ -39,20 +39,6 @@ try {
 	open(`/garage?qa=${stamp + 1}`);
 	wait("document.querySelectorAll('.product-card').length === 5");
 	evaluate(
-		"[...document.querySelectorAll('.chip')].find(a=>a.textContent.startsWith('Coffee')).click()",
-	);
-	wait(
-		"document.querySelectorAll('.product-card').length === 2 && location.search.includes('category=Coffee')",
-	);
-	evaluate(
-		"[...document.querySelectorAll('.chip')].find(a=>a.textContent.startsWith('Tools')).click()",
-	);
-	wait(
-		"document.querySelectorAll('.product-card').length === 4 && location.search.includes('category=Tools')",
-	);
-	click(".chip");
-	wait("document.querySelectorAll('.product-card').length === 5");
-	evaluate(
 		"document.querySelector('a[aria-label=\"View A trusty claw hammer\"]').closest('article').querySelector('button').click()",
 	);
 	evaluate(
@@ -120,8 +106,17 @@ try {
 	open(`/garage?qa=${stamp + 3}`);
 	wait("document.querySelectorAll('.product-card').length === 6");
 	evaluate(
-		"(() => { const p=[...document.querySelectorAll('.product-card')].find(p=>p.textContent.includes('Local browser test listing')); if(!p.querySelector('img') || !p.textContent.includes('Free')) throw Error('Photo or free price missing'); if(![...document.querySelectorAll('.chip')].some(a=>a.textContent.includes('Browser test category'))) throw Error('New category missing'); return 'Listing published'; })()",
+		"(() => { const p=[...document.querySelectorAll('.product-card')].find(p=>p.textContent.includes('Local browser test listing')); if(!p.querySelector('img') || !p.textContent.includes('Free')) throw Error('Photo or free price missing'); return 'Listing published'; })()",
 	);
+	evaluate(
+		"[...document.querySelectorAll('.product-card')].find(p=>p.textContent.includes('Local browser test listing')).querySelector('a').click()",
+	);
+	wait(
+		"document.querySelector('dialog .eyebrow')?.textContent.includes('Browser test category / Test brand')",
+	);
+	wait("document.querySelector('dialog .product-detail img')?.naturalWidth > 0");
+	browser(["press", "Escape"]);
+	wait("!document.querySelector('dialog')");
 	evaluate(
 		"location.href='/garage/admin?edit='+new URL([...document.querySelectorAll('.product-card')].find(p=>p.textContent.includes('Local browser test listing')).querySelector('a').href).searchParams.get('item')",
 	);
@@ -132,7 +127,7 @@ try {
 	open(`/garage?qa=${stamp + 4}`);
 	wait("document.querySelectorAll('.product-card').length === 5");
 	evaluate(
-		"(() => { if([...document.querySelectorAll('.chip')].some(a=>a.textContent.includes('Browser test category'))) throw Error('Empty category is visible'); return 'Empty category hidden'; })()",
+		"(() => { if (document.querySelector('.product-grid').textContent.includes('Local browser test listing')) throw Error('Reserved item is still visible'); return 'Reserved listing hidden'; })()",
 	);
 	open("/garage/admin?view=requests");
 	wait("Boolean(document.querySelector('.request-card'))");
@@ -152,7 +147,7 @@ try {
 	wait("document.querySelectorAll('.product-card').length === 5");
 	browser(["screenshot", "/tmp/garage-desktop.png"]);
 	console.log(
-		"Browser checks passed: mobile layout, category toggles, saved box, native dialog focus, form validation, alternate city, requests, login, photo upload, free listing, availability, private inbox, and logout.",
+		"Browser checks passed: mobile layout, product category and brand, saved box, native dialog focus, form validation, alternate city, requests, login, photo upload, free listing, availability, private inbox, and logout.",
 	);
 } catch (error) {
 	console.error(browser(["snapshot", "-i"]));

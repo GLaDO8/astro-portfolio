@@ -21,7 +21,7 @@ import things from "@/assets/setup/things3.webp";
 import typeface from "@/assets/setup/typeface.webp";
 import whyFi from "@/assets/setup/whyfi.webp";
 import zed from "@/assets/setup/zed.webp";
-import SetupWidget from "@/components/widgets/SidequestWidget";
+import SetupWidget from "@/components/widgets/SetupWidget.astro";
 import "@/components/widgets/helper/widget-surfaces.css";
 import Page from "@/layouts/Page.astro";
 
@@ -60,7 +60,7 @@ const apps = [
     <div class="col-span-full mx-auto w-full max-w-xl font-sans text-primary">
         <h1 class="sr-only">My setup</h1>
         <a href="/" data-widget-link="setup" class="mx-auto block w-fit no-underline" aria-label="Back to home">
-            <SetupWidget client:visible />
+            <SetupWidget />
         </a>
 
         <section class="mt-8.5">

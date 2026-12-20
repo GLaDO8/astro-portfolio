@@ -1,12 +1,15 @@
 ---
 import { getImage } from "astro:assets";
+import record from "@/assets/widgets/record content.webp";
+import sleeve from "@/assets/widgets/sleeve.webp";
 import { readLocation } from "@/lib/snap-location.mjs";
 import { snaps } from "@/lib/snaps";
 import type { SongData } from "@/lib/widgetConfig";
 import GarageWidget from "./GarageWidget";
 import PhotoFrameLink from "./helper/PhotoFrameLink.astro";
 import MusicWidget from "./MusicWidget";
-import SetupWidget from "./SidequestWidget";
+import ProjectsWidget from "./ProjectsWidget.astro";
+import SetupWidget from "./SetupWidget.astro";
 import SnapsWidget from "./SnapsWidget";
 import WritingsWidget from "./WritingsWidget.astro";
 import "./helper/widget-surfaces.css";
@@ -17,6 +20,10 @@ interface Props {
 }
 
 const { songData } = Astro.props;
+const [recordTexture, sleeveTexture] = await Promise.all([
+	getImage({ src: record, width: 480, quality: 90 }),
+	getImage({ src: sleeve, width: 448, quality: 90 }),
+]);
 const gallery = await Promise.all(
 	snaps.map(async ({ src, image }) => {
 		const { city, country } = await readLocation(`src/assets${src}`);
@@ -41,7 +48,7 @@ const gallery = await Promise.all(
 
     <div class="rotate-[-7deg] md:ml-8">
         <div data-home-widget>
-            <MusicWidget songData={songData} client:visible />
+            <MusicWidget songData={songData} sleeve={sleeveTexture.src} record={recordTexture.src} client:visible />
         </div>
     </div>
 
@@ -55,11 +62,13 @@ const gallery = await Promise.all(
 
     <a href="/setup" data-widget-link="setup" class="block no-underline" aria-label="Open setup">
         <div data-home-widget>
-            <SetupWidget client:visible />
+            <SetupWidget />
         </div>
     </a>
 
     <WritingsWidget />
+
+    <ProjectsWidget />
 </section>
 
 <style>
@@ -127,23 +136,6 @@ const gallery = await Promise.all(
         });
     };
 
-    const grid = document.querySelector<HTMLElement>("[data-widget-grid]");
-    const widgets = grid?.querySelectorAll<HTMLElement>("[data-home-widget]") ?? [];
-    const returningGarage = grid?.hasAttribute("data-returning-garage");
-
-    animate(
-        Array.from(widgets).filter((widget) =>
-            !widget.closest("[data-roll-photos], [data-moving-widget]") && !(returningGarage && widget.closest(".garage-link"))
-        ),
-        { opacity: [0, 1], transform: ["scale(0.001)", "scale(1)"] },
-        {
-            delay: stagger(0.09),
-            type: spring,
-            visualDuration: 0.3,
-            bounce: 0.5,
-        },
-    );
-
     document.addEventListener("pointerdown", unlockAudio, {
         capture: true,
         once: true,
@@ -152,15 +144,34 @@ const gallery = await Promise.all(
     document.addEventListener("click", unlockAudio, { capture: true, once: true, passive: true });
     document.addEventListener("keydown", unlockAudio, { capture: true, once: true });
 
-    for (const widget of widgets) {
-        widget.addEventListener("pointerenter", () => playActivatedSound(playWidgetHoverSound));
-    }
+    document.addEventListener("astro:page-load", () => {
+        const grid = document.querySelector<HTMLElement>("[data-widget-grid]");
+        if (!grid) return;
+        const widgets = grid.querySelectorAll<HTMLElement>("[data-home-widget]");
+        const returningGarage = grid.hasAttribute("data-returning-garage");
 
-    const linkedWidgets =
-        grid?.querySelectorAll<HTMLAnchorElement>("a[href]:has([data-home-widget])") ??
-        [];
+        if (!matchMedia("(prefers-reduced-motion: reduce)").matches) animate(
+            Array.from(widgets).filter((widget) =>
+                !widget.closest("[data-roll-photos], [data-moving-widget]") && !(returningGarage && widget.closest(".garage-link"))
+            ),
+            { opacity: [0, 1], transform: ["scale(0.001)", "scale(1)"] },
+            {
+                delay: stagger(0.09),
+                type: spring,
+                visualDuration: 0.3,
+                bounce: 0.5,
+            },
+        );
 
-    for (const link of linkedWidgets) {
-        link.addEventListener("pointerdown", () => playActivatedSound(playWidgetClickSound));
-    }
+        for (const widget of widgets) {
+            widget.addEventListener("pointerenter", () => playActivatedSound(playWidgetHoverSound));
+        }
+
+        const linkedWidgets =
+            grid.querySelectorAll<HTMLAnchorElement>("a[href]:has([data-home-widget])");
+
+        for (const link of linkedWidgets) {
+            link.addEventListener("pointerdown", () => playActivatedSound(playWidgetClickSound));
+        }
+    });
 </script>

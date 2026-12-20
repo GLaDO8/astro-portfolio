@@ -58,14 +58,7 @@ function hasAny(files, predicate) {
 function matchingTests(files) {
 	const tests = new Set();
 
-	if (
-		hasAny(
-			files,
-			(file) => file === "src/lib/navbar-active-path.js" || file === "src/components/Navbar.astro",
-		)
-	) {
-		tests.add("tests/navbar-active-path.test.mjs");
-	}
+	if (files.includes("src/components/Navbar.astro")) tests.add("tests/navbar-shell-class.test.mjs");
 
 	if (
 		hasAny(
@@ -95,13 +88,10 @@ function matchingTests(files) {
 	if (
 		hasAny(
 			files,
-			(file) =>
-				file === "src/lib/widgetConfig.ts" ||
-				file === "src/components/widgets/BooksWidget.tsx" ||
-				file === "tests/widget-config-books.test.mjs",
+			(file) => file === "src/lib/widgetConfig.ts" || file === "tests/widget-config-vinyl.test.mjs",
 		)
 	) {
-		tests.add("tests/widget-config-books.test.mjs");
+		tests.add("tests/widget-config-vinyl.test.mjs");
 	}
 
 	if (hasAny(files, (file) => file === "src/components/widgets/SnapsWidget.tsx")) {

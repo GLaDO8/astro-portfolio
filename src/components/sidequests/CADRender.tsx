@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { createElement, useEffect, useRef } from "react";
+import { createElement } from "react";
 
 export type CADModel = {
 	readonly id: string;
@@ -55,39 +55,9 @@ export function hideCADModelViewerScrollbars(viewer: HTMLElement) {
 }
 
 export default function CADRender({ model, className }: CADRenderProps) {
-	const modelViewerRef = useRef<HTMLElement | null>(null);
-
-	useEffect(() => {
-		const viewer = modelViewerRef.current;
-
-		if (!viewer) {
-			return;
-		}
-
-		let isDisposed = false;
-
-		const handleModelLoad = () => {
-			hideCADModelViewerScrollbars(viewer);
-		};
-
-		viewer.addEventListener("load", handleModelLoad);
-
-		void import("@google/model-viewer").then(() => {
-			if (!isDisposed) {
-				hideCADModelViewerScrollbars(viewer);
-			}
-		});
-
-		return () => {
-			isDisposed = true;
-			viewer.removeEventListener("load", handleModelLoad);
-		};
-	}, []);
-
 	return (
 		<figure className={cn(figureClassName, className)}>
 			{createElement("model-viewer", {
-				ref: modelViewerRef,
 				src: model.src,
 				alt: model.alt,
 				"auto-rotate": "",

@@ -255,10 +255,12 @@ test("local reconciliation uses bounded staging inserts and database assertions"
 		valueMax: index % 2 === 0 ? null : index,
 		sourceName: null,
 	}));
-	const sql = buildReconciliationSql({
+	const statements = buildReconciliationSql({
 		payloadSha256: "payload-hash",
 		normalized: { metricSamples, sleepSummaries: [] },
 	});
+	assert.equal(typeof statements.next, "function");
+	const sql = [...statements].join("");
 	assert.equal((sql.match(/INSERT INTO local_expected_metric_sample/g) ?? []).length, 3);
 	assert.match(sql, /LEFT JOIN metric_samples AS actual USING \(semantic_key\)/);
 	assert.match(sql, /pragma_foreign_key_check/);
