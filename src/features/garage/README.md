@@ -57,7 +57,8 @@ and run:
 node src/features/garage/server/migrate.mjs --remote --confirm garage
 ```
 
-The migration does not seed sample listings.
+Reapply the migration to existing databases before deploying the notes field.
+It adds `garage.requests.notes` and leaves previous requests with empty notes.
 
 ## Admin and requests
 
@@ -71,8 +72,9 @@ The migration does not seed sample listings.
   uploads. Older uploads remain unchanged.
 - The listings page loads a count of new requests. Opening the private inbox fetches
   buyer details for up to 25 requests at a time. Closing a request keeps the record.
-- A request requires a name and at least an email or WhatsApp number with country code. The
-  Bangalore checkbox sets the city; unchecking it requires a city name.
+- A request requires a name and an email address or WhatsApp number. The inbox link adds
+  +91 for local Indian mobile numbers. The Bangalore checkbox sets the city. Unchecking it
+  requires a city name.
 - Requests snapshot current prices and reject unavailable products in one database statement.
   A request does not reserve a product or collect payment. Confirm the handover with the buyer.
 - The private inbox supports new, contacted, and closed states. There are no automatic email or

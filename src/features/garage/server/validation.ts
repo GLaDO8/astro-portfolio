@@ -52,6 +52,7 @@ export function requestInput(body: Record<string, unknown>) {
 	const id = text(body.id, "a request ID", 36);
 	if (!/^[a-f0-9-]{36}$/.test(id)) throw new HttpError(400, "Reload the page and try again.");
 	const name = text(body.name, "your name", 120);
+	const notes = text(body.notes ?? "", "additional notes", 1000, false);
 	const email = text(body.email ?? "", "your email", 254, false);
 	const whatsapp = text(body.whatsapp ?? "", "your WhatsApp number", 30, false).replace(
 		/[\s()-]/g,
@@ -60,7 +61,7 @@ export function requestInput(body: Record<string, unknown>) {
 	if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
 		throw new HttpError(400, "Enter a valid email address.");
 	if (whatsapp && !/^\+?[1-9]\d{7,14}$/.test(whatsapp))
-		throw new HttpError(400, "Enter your WhatsApp number with its country code.");
+		throw new HttpError(400, "Enter a valid WhatsApp number.");
 	if (!email && !whatsapp)
 		throw new HttpError(400, "Add an email address or WhatsApp number so I can get back to you.");
 	if (typeof body.bangalore !== "boolean") throw new HttpError(400, "Choose your city.");
@@ -74,5 +75,5 @@ export function requestInput(body: Record<string, unknown>) {
 	)
 		throw new HttpError(400, "Choose between 1 and 30 different products for your box.");
 	if (body.company) throw new HttpError(400, "Leave the company field empty and try again.");
-	return { id, name, email, whatsapp, city, productIds: body.productIds as string[] };
+	return { id, name, email, whatsapp, city, notes, productIds: body.productIds as string[] };
 }

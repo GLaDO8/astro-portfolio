@@ -2,8 +2,8 @@ import { motion } from "motion/react";
 
 export default function HeroSection() {
 	return (
-		<section className="col-span-full mx-auto flex w-full max-w-294 flex-col items-start gap-6 px-2 text-primary lg:px-0 lg:flex-row lg:items-end lg:justify-between">
-			<div className="flex flex-col gap-2.5">
+		<section className="col-span-full mx-auto w-full max-w-310 flex-col items-start gap-6 px-2 text-primary max-md:contents md:flex lg:px-8 lg:flex-row lg:items-end lg:justify-between">
+			<div className="col-span-full flex flex-col gap-2.5 max-md:order-first max-md:px-2">
 				<h1 className="text-balance font-sans text-2xl leading-[1.22] font-semibold tracking-[-0.03125em] md:text-32">
 					Shreyas is a design engineer and a serial hobbyist.
 				</h1>
@@ -13,7 +13,7 @@ export default function HeroSection() {
 				</p>
 			</div>
 
-			<div className="flex shrink-0 gap-5">
+			<div className="col-span-full flex shrink-0 gap-5 max-md:px-2">
 				<motion.a
 					transition={{ type: "spring", visualDuration: 0.2, bounce: 0.5 }}
 					whileHover={{ scale: 1.2 }}

@@ -32,6 +32,7 @@
 	--color-tertiary: var(--color-warm-200); /* subtle divider */
 	--color-primary-neutral: #202427; /* text primary on white */
 	--color-secondary-neutral: #687078; /* text secondary on white */
+	--color-garage-surface: #e9e9e1;
 
 	/* Health charts */
 	--color-health-warm: #c85f3f;
@@ -50,7 +51,12 @@
 	--radius-md: 1.5rem;
 
 	/* Typography */
+	--text-11: 0.6875rem;
+	--text-13: 0.8125rem;
+	--text-15: 0.9375rem;
+	--text-17: 1.0625rem;
 	--text-32: 2rem;
+	--text-40: 2.5rem;
 	--text-hero-mobile: 1.375rem;
 }
 

@@ -1,15 +1,29 @@
 ---
+import WidgetPageHeader from "@/components/WidgetPageHeader.astro";
 import { GarageBox } from "@/components/widgets/GarageWidget";
 import Marketplace from "@/features/garage/components/Marketplace";
-import "@/features/garage/style.css";
+import { garageClasses } from "@/features/garage/components/ui";
 import Page from "@/layouts/Page.astro";
 ---
 
-<Page title="Garage — Shreyas" description="Things from my garage in Bangalore looking for a new home.">
-    <div class="garage col-span-full font-sans text-primary">
-        <Marketplace client:load>
-            <GarageBox />
-        </Marketplace>
+<Page
+    title="Garage — Shreyas"
+    description="Things from my garage in Bangalore looking for a new home."
+    bodyClass="has-[dialog[open]]:overflow-hidden"
+    class="data-opening-garage:[&_img[loading=lazy]]:hidden"
+>
+    <div class={garageClasses}>
+        <WidgetPageHeader title="Garage">
+            <div data-garage-logo class="relative size-51 motion-safe:transition-transform motion-safe:hover:-translate-y-1">
+                <GarageBox />
+            </div>
+        </WidgetPageHeader>
+        <div class="mx-auto mt-4 max-w-xl pb-12 text-center">
+            <p class="text-lg leading-7 tracking-[-0.02em] sm:text-xl sm:leading-8">
+                I buy a lot of things, but I constantly evaluate my needs and sell/donate products. It's something in between maximalism and minimalism, I call is essentialism. Feel free to send a request if you like something.
+            </p>
+        </div>
+        <Marketplace client:load />
     </div>
 </Page>
 
@@ -38,20 +52,3 @@ import Page from "@/layouts/Page.astro";
         }, { once: true, signal: event.signal });
     });
 </script>
-
-<style>
-    /* Keep large, lazy-loaded originals from blocking the box animation. */
-    :global(main[data-opening-garage]) .garage :global(.product-card img[loading="lazy"]) {
-        display: none;
-    }
-
-    .garage :global(.marketplace-header) {
-        padding-top: 1.5rem;
-    }
-
-    @media (max-width: 22rem) {
-        .garage :global(.box-link svg) {
-            display: none;
-        }
-    }
-</style>

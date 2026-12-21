@@ -22,6 +22,11 @@ for dependency versions.
 
 ## Design
 - Read `DESIGN.md` before creating or modifying UI.
+- Always start with Tailwind utilities in `class` or `className`. Use Tailwind
+  variants for responsive layouts, interaction states, and nested selectors.
+- Do not create one-off stylesheets or component `<style>` blocks. Reuse
+  components for repeated patterns. If utilities cannot express a rule, scope
+  it in `src/styles/global.css` and use Tailwind syntax where possible.
 - Prefer Tailwind's spacing/sizing scale over arbitrary values.
   Round Figma/Paper measurements to the nearest scale value.
 - Add semantic `@theme` tokens only for styles reused across components.

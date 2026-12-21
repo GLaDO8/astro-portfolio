@@ -1,10 +1,29 @@
 import { cn } from "cn";
 import type { FormEvent } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ApiError, api, money } from "../lib";
+import { ApiError, api, money, whatsappLink } from "../lib";
 import { QueryLink, useQuery } from "../navigation";
 import type { GarageRequest, Product, ProductStatus } from "../types";
-import { Arrow, BoxIcon, ErrorMessage, Photo } from "./ui";
+import {
+	Arrow,
+	BoxIcon,
+	buttonClasses,
+	checkboxClasses,
+	ErrorMessage,
+	emptyClasses,
+	fieldClasses,
+	labelClasses,
+	linkClasses,
+	Photo,
+	photoClasses,
+	placeholderClasses,
+	textButtonClasses,
+} from "./ui";
+
+const toolbarClasses =
+	"flex items-center justify-between gap-6 py-6 max-[601px]:items-start [&_p]:max-w-lg";
+const tabClasses =
+	"inline-flex min-h-10 items-center gap-2.5 rounded-full border border-tertiary px-4 py-2 text-13 hover:border-primary hover:bg-warm-100 aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:text-beige aria-[current=page]:hover:bg-primary max-[601px]:px-2.5 max-[601px]:py-1.5 max-[601px]:text-xs [&_span]:text-11 [&_span]:tabular-nums [&_span]:opacity-70";
 
 export default function Admin() {
 	const [authenticated, setAuthenticated] = useState<boolean | null>(null);
@@ -69,22 +88,26 @@ export default function Admin() {
 	}
 	return (
 		<>
-			<header className="site-header shell">
-				<a href="/garage" className="wordmark">
-					garage<span className="wordmark-dot">.</span>
+			<header className="flex items-center gap-6 border-b border-tertiary py-7 max-[601px]:justify-between max-[601px]:gap-4 max-[601px]:py-5">
+				<a href="/garage" className="text-3xl leading-none font-[650] max-[601px]:text-2xl">
+					garage<span className="text-secondary">.</span>
 				</a>
-				<span className="byline">Admin</span>
-				<a href="/garage" className="text-link small">
+				<span className="flex-1 text-xs/normal text-secondary">Admin</span>
+				<a href="/garage" className={cn(linkClasses, "text-13 leading-[1.6]")}>
 					View garage <span aria-hidden="true">↗</span>
 				</a>
 			</header>
-			<div className="shell admin-main">
+			<div className="pb-20">
 				{authenticated === null ? (
-					<div className="empty-state">
+					<div className={emptyClasses}>
 						<p>Checking your session…</p>
 						<ErrorMessage message={error} />
 						{error ? (
-							<button type="button" className="button" onClick={() => window.location.reload()}>
+							<button
+								type="button"
+								className={buttonClasses}
+								onClick={() => window.location.reload()}
+							>
 								Try again
 							</button>
 						) : null}
@@ -93,20 +116,23 @@ export default function Admin() {
 					<Login onLogin={() => setAuthenticated(true)} />
 				) : (
 					<>
-						<div className="admin-heading">
+						<div className="flex items-center justify-between gap-6 pt-16 pb-10 max-[601px]:pt-10 max-[601px]:pb-8">
 							<div>
-								<p className="eyebrow">Just for you</p>
-								<h1>Your garage.</h1>
+								<p className="text-13 text-secondary">Just for you</p>
+								<h1 className="text-5xl/normal font-[450] max-[601px]:text-40">Your garage.</h1>
 							</div>
-							<button type="button" className="text-button" onClick={logout}>
+							<button type="button" className={textButtonClasses} onClick={logout}>
 								Sign out
 							</button>
 						</div>
-						<nav className="category-nav" aria-label="Admin sections">
+						<nav
+							className="flex flex-wrap items-center gap-2 border-b border-tertiary pb-6 max-[601px]:pb-5"
+							aria-label="Admin sections"
+						>
 							<QueryLink
 								navigate={navigate}
 								href="/garage/admin"
-								className={cn("chip", view === "listings" && "chip-active")}
+								className={tabClasses}
 								aria-current={view === "listings" ? "page" : undefined}
 							>
 								Listings <span>{products.length}</span>
@@ -114,7 +140,7 @@ export default function Admin() {
 							<QueryLink
 								navigate={navigate}
 								href="/garage/admin?view=requests"
-								className={cn("chip", view === "requests" && "chip-active")}
+								className={tabClasses}
 								aria-current={view === "requests" ? "page" : undefined}
 							>
 								Requests <span>{newCount} new</span>
@@ -122,11 +148,11 @@ export default function Admin() {
 						</nav>
 						<ErrorMessage message={error} />
 						{loading ? (
-							<p className="empty-state" role="status">
+							<p className={emptyClasses} role="status">
 								Loading your garage…
 							</p>
 						) : error ? (
-							<button type="button" className="button" onClick={load}>
+							<button type="button" className={buttonClasses} onClick={load}>
 								Reload your garage
 							</button>
 						) : edit === "new" || editing ? (
@@ -143,25 +169,35 @@ export default function Admin() {
 							/>
 						) : view === "listings" ? (
 							<>
-								<div className="admin-toolbar">
-									<p className="small text-secondary">
+								<div className={toolbarClasses}>
+									<p className="text-13 leading-[1.6] text-secondary">
 										Only available listings appear in the garage.
 									</p>
-									<QueryLink navigate={navigate} href="/garage/admin?edit=new" className="button">
+									<QueryLink
+										navigate={navigate}
+										href="/garage/admin?edit=new"
+										className={cn(
+											buttonClasses,
+											"max-[601px]:gap-2 max-[601px]:p-3 max-[601px]:text-xs max-[601px]:whitespace-nowrap",
+										)}
+									>
 										New listing <span aria-hidden="true">+</span>
 									</QueryLink>
 								</div>
 								{products.length ? (
-									<div className="admin-list">
+									<div className="border-t border-tertiary">
 										{products.map((p) => (
-											<article key={p.id} className="admin-product">
-												<Photo product={p} />
-												<div>
-													<p className="small text-secondary">
+											<article
+												key={p.id}
+												className="flex items-center gap-6 border-b border-tertiary py-6 max-[601px]:gap-4"
+											>
+												<Photo product={p} thumbnail className="w-20 max-[601px]:w-14" />
+												<div className="min-w-0 flex-1">
+													<p className="text-13 leading-[1.6] text-secondary">
 														{p.category} / {p.brand}
 													</p>
-													<h2>{p.title}</h2>
-													<p className="small">
+													<h2 className="my-1 wrap-anywhere text-17 font-medium">{p.title}</h2>
+													<p className="text-13 leading-[1.6]">
 														{money(p.pricePaise)}{" "}
 														<span className="text-secondary">· {p.status}</span>
 													</p>
@@ -169,7 +205,7 @@ export default function Admin() {
 												<QueryLink
 													navigate={navigate}
 													href={`/garage/admin?edit=${p.id}`}
-													className="text-link"
+													className={cn(linkClasses, "max-[601px]:gap-1 max-[601px]:text-xs")}
 												>
 													Edit <span className="sr-only">{p.title}</span>
 													<Arrow />
@@ -178,11 +214,15 @@ export default function Admin() {
 										))}
 									</div>
 								) : (
-									<div className="empty-state">
+									<div className={emptyClasses}>
 										<BoxIcon className="size-10" />
 										<h2>Make a little room.</h2>
 										<p>List your first thing. Its category will appear automatically.</p>
-										<QueryLink navigate={navigate} href="/garage/admin?edit=new" className="button">
+										<QueryLink
+											navigate={navigate}
+											href="/garage/admin?edit=new"
+											className={buttonClasses}
+										>
 											Create your first listing <Arrow />
 										</QueryLink>
 									</div>
@@ -190,20 +230,20 @@ export default function Admin() {
 							</>
 						) : (
 							<>
-								<div className="admin-toolbar">
-									<p className="small text-secondary">
+								<div className={toolbarClasses}>
+									<p className="text-13 leading-[1.6] text-secondary">
 										Requests don’t reserve items. Confirm availability before arranging a handover.
 									</p>
-									<button type="button" className="text-button" onClick={load}>
+									<button type="button" className={textButtonClasses} onClick={load}>
 										Refresh
 									</button>
 								</div>
 								{(page > 1 || hasMore) && (
-									<nav className="admin-toolbar" aria-label="Request pages">
+									<nav className={toolbarClasses} aria-label="Request pages">
 										{page > 1 && (
 											<QueryLink
 												navigate={navigate}
-												className="text-link"
+												className={linkClasses}
 												href={`/garage/admin?view=requests&page=${page - 1}`}
 											>
 												Previous
@@ -212,7 +252,7 @@ export default function Admin() {
 										{hasMore && (
 											<QueryLink
 												navigate={navigate}
-												className="text-link"
+												className={linkClasses}
 												href={`/garage/admin?view=requests&page=${page + 1}`}
 											>
 												Next
@@ -221,7 +261,7 @@ export default function Admin() {
 									</nav>
 								)}
 								{requests.length ? (
-									<div className="requests-list">
+									<div className="grid gap-6 min-[901px]:grid-cols-2">
 										{requests.map((request) => (
 											<RequestCard
 												key={request.id}
@@ -232,11 +272,11 @@ export default function Admin() {
 										))}
 									</div>
 								) : (
-									<div className="empty-state">
+									<div className={emptyClasses}>
 										<BoxIcon className="size-10" />
 										<h2>No boxes waiting yet.</h2>
 										<p>Requests will appear here when someone sends their box.</p>
-										<a href="/garage" className="text-link">
+										<a href="/garage" className={linkClasses}>
 											View your garage <Arrow />
 										</a>
 									</div>
@@ -272,12 +312,12 @@ function Login({ onLogin }: { onLogin: () => void }) {
 		}
 	}
 	return (
-		<section className="login-panel">
+		<section className="mx-auto my-20 flex max-w-sm flex-col items-start gap-4">
 			<BoxIcon className="size-8" />
-			<p className="eyebrow">Admin</p>
-			<h1>Hello, Shreyas.</h1>
+			<p className="text-13 text-secondary">Admin</p>
+			<h1 className="text-40 font-[450]">Hello, Shreyas.</h1>
 			<p className="text-secondary">Sign in to list things and look through requests.</p>
-			<form onSubmit={submit}>
+			<form className="my-4 grid w-full gap-5" onSubmit={submit}>
 				<input
 					type="text"
 					name="username"
@@ -286,9 +326,10 @@ function Login({ onLogin }: { onLogin: () => void }) {
 					readOnly
 					hidden
 				/>
-				<label>
+				<label className={labelClasses}>
 					Password
 					<input
+						className={fieldClasses}
 						name="password"
 						type="password"
 						autoComplete="current-password"
@@ -297,12 +338,12 @@ function Login({ onLogin }: { onLogin: () => void }) {
 					/>
 				</label>
 				<ErrorMessage message={error} />
-				<button type="submit" className="button full-width" disabled={sending}>
+				<button type="submit" className={cn(buttonClasses, "w-full")} disabled={sending}>
 					{sending ? "Signing in…" : "Sign in"}
 					<Arrow />
 				</button>
 			</form>
-			<a href="/garage" className="text-link small">
+			<a href="/garage" className={cn(linkClasses, "text-13 leading-[1.6]")}>
 				Back to the garage
 			</a>
 		</section>
@@ -383,34 +424,41 @@ function ProductEditor({
 		}
 	}
 	return (
-		<section className="editor">
-			<div className="editor-heading">
-				<h2>{product ? "Edit this thing" : "Something to pass on"}</h2>
-				<button type="button" className="text-button" onClick={cancel}>
+		<section className="pt-8">
+			<div className="mb-8 flex justify-between gap-6 max-[601px]:flex-col max-[601px]:items-start max-[601px]:gap-2">
+				<h2 className="text-2xl/normal font-[450]">
+					{product ? "Edit this thing" : "Something to pass on"}
+				</h2>
+				<button type="button" className={textButtonClasses} onClick={cancel}>
 					Back to listings
 				</button>
 			</div>
 			<form onSubmit={submit}>
-				<div className="editor-grid">
-					<div className="editor-photo">
-						<div className="product-photo">
+				<div className="grid gap-8 min-[601px]:grid-cols-[1fr_1.4fr] min-[901px]:grid-cols-[1fr_1.5fr] min-[901px]:gap-12">
+					<div className="flex min-w-0 flex-col gap-4">
+						<div className={cn(photoClasses, "max-[601px]:max-w-80")}>
 							{filePreview || imageKey ? (
 								<img
+									className="size-full object-cover"
 									src={filePreview || `/api/garage/images/${imageKey}`}
 									alt="Listing preview"
 									width={800}
 									height={800}
 								/>
 							) : (
-								<div className="photo-placeholder">
+								<div className={cn(placeholderClasses, "p-6")}>
 									<BoxIcon className="size-12" />
 									<span>A photo makes all the difference.</span>
 								</div>
 							)}
 						</div>
-						<label>
+						<label className={labelClasses}>
 							Product photo
 							<input
+								className={cn(
+									fieldClasses,
+									"max-w-full text-xs/normal file:mr-2 file:cursor-pointer file:rounded file:border file:border-secondary file:px-2 file:py-1",
+								)}
 								type="file"
 								name="photo"
 								accept="image/jpeg,image/png,image/webp"
@@ -430,13 +478,13 @@ function ProductEditor({
 								}}
 							/>
 						</label>
-						<p className="small text-secondary">
+						<p className="text-13 leading-[1.6] text-secondary">
 							JPG, PNG, or WebP up to 4 MB. Uploaded photos have public links, including drafts.
 						</p>
 						{imageKey || file ? (
 							<button
 								type="button"
-								className="text-button small"
+								className={cn(textButtonClasses, "text-13 leading-[1.6]")}
 								onClick={() => {
 									setImageKey(null);
 									setFile(null);
@@ -446,10 +494,11 @@ function ProductEditor({
 							</button>
 						) : null}
 					</div>
-					<div className="editor-fields">
-						<label>
+					<div className="flex flex-col gap-5">
+						<label className={labelClasses}>
 							Product name
 							<input
+								className={fieldClasses}
 								name="title"
 								defaultValue={product?.title}
 								required
@@ -458,9 +507,10 @@ function ProductEditor({
 								placeholder="e.g. V60 coffee dripper…"
 							/>
 						</label>
-						<label>
+						<label className={labelClasses}>
 							Description
 							<textarea
+								className={fieldClasses}
 								name="description"
 								defaultValue={product?.description}
 								required
@@ -469,10 +519,11 @@ function ProductEditor({
 								placeholder="Condition, what’s included, and anything worth knowing…"
 							/>
 						</label>
-						<div className="form-row">
-							<label>
+						<div className="grid gap-4 min-[901px]:grid-cols-2 min-[901px]:gap-5">
+							<label className={labelClasses}>
 								Category
 								<input
+									className={fieldClasses}
 									name="category"
 									defaultValue={product?.category}
 									required
@@ -487,9 +538,10 @@ function ProductEditor({
 									))}
 								</datalist>
 							</label>
-							<label>
+							<label className={labelClasses}>
 								Original brand
 								<input
+									className={fieldClasses}
 									name="brand"
 									defaultValue={product?.brand}
 									required
@@ -499,9 +551,10 @@ function ProductEditor({
 								/>
 							</label>
 						</div>
-						<label>
+						<label className={labelClasses}>
 							Original product link
 							<input
+								className={fieldClasses}
 								name="originalUrl"
 								type="url"
 								defaultValue={product?.originalUrl}
@@ -512,10 +565,11 @@ function ProductEditor({
 								placeholder="https://…"
 							/>
 						</label>
-						<div className="form-row">
-							<label>
+						<div className="grid gap-4 min-[901px]:grid-cols-2 min-[901px]:gap-5">
+							<label className={labelClasses}>
 								Price (₹)
 								<input
+									className={fieldClasses}
 									name="price"
 									type="number"
 									min="0.01"
@@ -528,7 +582,7 @@ function ProductEditor({
 									placeholder="0…"
 								/>
 							</label>
-							<label className="checkbox-label free-checkbox">
+							<label className={cn(checkboxClasses, "self-end pb-0.5")}>
 								<input
 									name="free"
 									type="checkbox"
@@ -538,9 +592,13 @@ function ProductEditor({
 								Give it away for free
 							</label>
 						</div>
-						<label>
+						<label className={labelClasses}>
 							Availability
-							<select name="status" defaultValue={product?.status ?? "draft"}>
+							<select
+								className={cn(fieldClasses, "bg-beige")}
+								name="status"
+								defaultValue={product?.status ?? "draft"}
+							>
 								<option value="draft">Draft — only visible to you</option>
 								<option value="available">Available — show in the garage</option>
 								<option value="reserved">Reserved — hide from the garage</option>
@@ -550,11 +608,11 @@ function ProductEditor({
 					</div>
 				</div>
 				<ErrorMessage message={error} />
-				<div className="editor-actions">
-					<button type="button" className="text-button" onClick={cancel}>
+				<div className="flex justify-end gap-8 py-8">
+					<button type="button" className={textButtonClasses} onClick={cancel}>
 						Cancel
 					</button>
-					<button type="submit" className="button" disabled={sending}>
+					<button type="submit" className={buttonClasses} disabled={sending}>
 						{sending ? "Saving your listing…" : "Save listing"}
 						<Arrow />
 					</button>
@@ -592,10 +650,10 @@ function RequestCard({
 		}
 	}
 	return (
-		<article className="request-card">
-			<div className="request-card-heading">
+		<article className="min-w-0 rounded-lg border border-tertiary p-6 max-[601px]:p-4 [&_[role=alert]]:mt-4">
+			<header className="flex items-start justify-between gap-4 max-[601px]:flex-wrap">
 				<div>
-					<p className="small text-secondary">
+					<p className="text-13 leading-[1.6] text-secondary">
 						{new Intl.DateTimeFormat("en-IN", {
 							dateStyle: "medium",
 							timeStyle: "short",
@@ -603,45 +661,64 @@ function RequestCard({
 						}).format(new Date(request.createdAt))}{" "}
 						IST · #{request.id.slice(0, 8)}
 					</p>
-					<h2>{request.name}</h2>
+					<h2 className="mt-2 wrap-anywhere text-2xl/normal font-medium">{request.name}</h2>
 					<p className="text-secondary">{request.city}</p>
 				</div>
-				<span className={cn("status-tag", request.status === "new" && "status-new")}>
+				<span
+					className={cn(
+						"rounded border px-2 py-1 text-11 whitespace-nowrap",
+						request.status === "new" ? "border-primary bg-primary text-beige" : "border-tertiary",
+					)}
+				>
 					{request.status}
 				</span>
-			</div>
-			<ul>
+			</header>
+			<ul className="mt-6">
 				{request.items.map((p) => (
-					<li key={p.id}>
-						<span>{p.title}</span>
-						<span>{money(p.pricePaise)}</span>
+					<li
+						key={p.id}
+						className="flex justify-between gap-6 border-t border-tertiary py-3 text-sm/normal"
+					>
+						<span className="min-w-0 wrap-anywhere">{p.title}</span>
+						<span className="shrink-0 tabular-nums">{money(p.pricePaise)}</span>
 					</li>
 				))}
 			</ul>
-			<p className="request-total">
+			<p className="flex justify-between gap-4 pt-3 pb-6 text-13">
 				Requested total{" "}
 				<strong>{money(request.items.reduce((sum, p) => sum + p.pricePaise, 0))}</strong>
 			</p>
-			<div className="request-contacts">
+			{request.notes && (
+				<div className="mb-5 text-sm">
+					<h3 className="font-medium">Additional notes</h3>
+					<p className="mt-1 wrap-anywhere whitespace-pre-wrap">{request.notes}</p>
+				</div>
+			)}
+			<div className="flex flex-col gap-2 wrap-anywhere text-13">
 				{request.whatsapp ? (
 					<a
-						href={`https://wa.me/${request.whatsapp.replace(/\D/g, "")}`}
+						href={whatsappLink(request.whatsapp)}
 						target="_blank"
 						rel="noopener noreferrer"
-						className="text-link"
+						className={linkClasses}
 					>
 						WhatsApp: {request.whatsapp} <span aria-hidden="true">↗</span>
 					</a>
 				) : null}
 				{request.email ? (
-					<a href={`mailto:${request.email}`} className="text-link">
+					<a href={`mailto:${request.email}`} className={linkClasses}>
 						{request.email} <span aria-hidden="true">↗</span>
 					</a>
 				) : null}
 			</div>
-			<label className="request-status">
+			<label className={cn(labelClasses, "mt-6")}>
 				Request status
-				<select value={request.status} onChange={(e) => update(e.target.value)} disabled={sending}>
+				<select
+					className={cn(fieldClasses, "bg-beige")}
+					value={request.status}
+					onChange={(e) => update(e.target.value)}
+					disabled={sending}
+				>
 					<option value="new">New</option>
 					<option value="contacted">Contacted</option>
 					<option value="closed">Closed</option>

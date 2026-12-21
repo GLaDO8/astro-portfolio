@@ -123,9 +123,9 @@ async function handle(request: Request, env: GarageEnv): Promise<Response> {
 		await rateLimit(request, env, "requests", 6, 3600);
 		// Availability and price snapshots are selected in one atomic statement.
 		const result = await env.db.query(
-			`INSERT INTO garage.requests (id, name, email, whatsapp, city, items)
-			SELECT $1, $2, $3, $4, $5, jsonb_agg(jsonb_build_object('id', id, 'title', title, 'pricePaise', price_paise) ORDER BY id)
-			FROM garage.products WHERE id = ANY($6::text[]) AND status = 'available' HAVING count(*) = $7
+			`INSERT INTO garage.requests (id, name, email, whatsapp, city, notes, items)
+			SELECT $1, $2, $3, $4, $5, $6, jsonb_agg(jsonb_build_object('id', id, 'title', title, 'pricePaise', price_paise) ORDER BY id)
+			FROM garage.products WHERE id = ANY($7::text[]) AND status = 'available' HAVING count(*) = $8
 			ON CONFLICT (id) DO NOTHING RETURNING id`,
 			[
 				input.id,
@@ -133,6 +133,7 @@ async function handle(request: Request, env: GarageEnv): Promise<Response> {
 				input.email,
 				input.whatsapp,
 				input.city,
+				input.notes,
 				input.productIds,
 				input.productIds.length,
 			],
@@ -144,8 +145,11 @@ async function handle(request: Request, env: GarageEnv): Promise<Response> {
 					email: string;
 					whatsapp: string;
 					city: string;
+					notes: string;
 					items: { id: string }[];
-				}>("SELECT name,email,whatsapp,city,items FROM garage.requests WHERE id=$1", [input.id])
+				}>("SELECT name,email,whatsapp,city,notes,items FROM garage.requests WHERE id=$1", [
+					input.id,
+				])
 			).rows[0];
 			if (!previous)
 				throw new HttpError(
@@ -157,6 +161,7 @@ async function handle(request: Request, env: GarageEnv): Promise<Response> {
 				previous.email !== input.email ||
 				previous.whatsapp !== input.whatsapp ||
 				previous.city !== input.city ||
+				previous.notes !== input.notes ||
 				previous.items.length !== input.productIds.length ||
 				!previous.items.every((item) => input.productIds.includes(item.id))
 			) {
@@ -248,7 +253,7 @@ async function handle(request: Request, env: GarageEnv): Promise<Response> {
 				throw new HttpError(400, "Invalid page.");
 			const pageSize = 25;
 			const { rows } = await env.db.query(
-				'SELECT id, name, email, whatsapp, city, items, status, created_at AS "createdAt" FROM garage.requests ORDER BY created_at DESC, id LIMIT $1 OFFSET $2',
+				'SELECT id, name, email, whatsapp, city, notes, items, status, created_at AS "createdAt" FROM garage.requests ORDER BY created_at DESC, id LIMIT $1 OFFSET $2',
 				[pageSize + 1, (page - 1) * pageSize],
 			);
 			return json({ requests: rows.slice(0, pageSize), hasMore: rows.length > pageSize });

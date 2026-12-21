@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import sharp from "sharp";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { whatsappLink } from "../../src/features/garage/lib";
 import { verifyPassword } from "../../src/features/garage/server/auth";
 import { handleRequest } from "../../src/features/garage/server/index";
 import { hashPassword } from "../../src/features/garage/server/password.mjs";
@@ -165,6 +166,16 @@ describe("catalog and requests on Postgres", () => {
 				.status,
 		).toBe(409);
 	});
+	it("saves optional multiline notes for the inbox and checks them on retry", async () => {
+		const notes = "I can collect on Saturday.\nDoes it include filters?";
+		const input = { ...requestData(), notes };
+		expect((await call("/api/garage/requests", "POST", input)).status).toBe(201);
+		const cookie = await login();
+		const inbox = await (await call("/api/garage/admin/requests", "GET", undefined, cookie)).json();
+		expect(inbox.requests[0].notes).toBe(notes);
+		expect((await call("/api/garage/requests", "POST", input)).status).toBe(201);
+		expect((await call("/api/garage/requests", "POST", { ...input, notes: "" })).status).toBe(409);
+	});
 	it("rejects the whole box if any item is unavailable", async () => {
 		expect(
 			(
@@ -183,6 +194,7 @@ describe("catalog and requests on Postgres", () => {
 			{ bangalore: false, city: "" },
 			{ bangalore: "true" },
 			{ whatsapp: "12" },
+			{ notes: "a".repeat(1001) },
 			{ productIds: [productId, productId] },
 			{ company: "spam" },
 		])
@@ -203,6 +215,14 @@ describe("catalog and requests on Postgres", () => {
 		expect(
 			(await db.query<{ city: string }>("SELECT city FROM garage.requests")).rows[0].city,
 		).toBe("Mumbai");
+	});
+	it("accepts a local WhatsApp number as the only contact and links it in the inbox", async () => {
+		const body = { ...requestData(), email: "", whatsapp: "98765 43210" };
+		expect((await call("/api/garage/requests", "POST", body)).status).toBe(201);
+		const saved = await db.query<{ whatsapp: string }>("SELECT whatsapp FROM garage.requests");
+		expect(whatsappLink(saved.rows[0].whatsapp)).toBe("https://wa.me/919876543210");
+		expect(whatsappLink("+919876543210")).toBe("https://wa.me/919876543210");
+		expect(whatsappLink("+6591234567")).toBe("https://wa.me/6591234567");
 	});
 	it("limits submissions and keeps buyer details private", async () => {
 		for (let i = 0; i < 6; i++)

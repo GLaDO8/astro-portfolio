@@ -1,7 +1,7 @@
 import type { AnchorHTMLAttributes } from "react";
 import { useEffect, useState } from "react";
 
-export function useQuery() {
+export function useQuery(historyMode: "push" | "replace" = "push") {
 	const [query, setQuery] = useState("");
 	useEffect(() => {
 		const sync = () => setQuery(window.location.search);
@@ -10,7 +10,12 @@ export function useQuery() {
 		return () => window.removeEventListener("popstate", sync);
 	}, []);
 	const navigate = (href: string) => {
-		window.history.pushState(null, "", href);
+		if (historyMode === "replace") {
+			// Keep Astro's history index and scroll position on the current entry.
+			window.history.replaceState(window.history.state, "", href);
+		} else {
+			window.history.pushState(null, "", href);
+		}
 		setQuery(window.location.search);
 	};
 	return { params: new URLSearchParams(query), navigate };

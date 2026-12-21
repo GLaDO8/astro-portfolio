@@ -20,6 +20,7 @@ export interface GarageRequest {
 	email: string;
 	whatsapp: string;
 	city: string;
+	notes: string;
 	items: { id: string; title: string; pricePaise: number }[];
 	status: "new" | "contacted" | "closed";
 	createdAt: string;

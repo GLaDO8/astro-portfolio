@@ -1,19 +1,40 @@
 import { cn } from "cn";
-import type { FormEvent, ReactNode } from "react";
+import type { FormEvent } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { api, money, readBox } from "../lib";
 import { QueryLink, useQuery } from "../navigation";
 import type { BoxItem, Product } from "../types";
-import { Arrow, BoxIcon, ErrorMessage, Modal, Photo } from "./ui";
+import {
+	Arrow,
+	BoxIcon,
+	buttonClasses,
+	checkboxClasses,
+	ErrorMessage,
+	emptyClasses,
+	errorClasses,
+	fieldClasses,
+	labelClasses,
+	linkClasses,
+	Modal,
+	Photo,
+	photoClasses,
+	textButtonClasses,
+} from "./ui";
 
-export default function Marketplace({ children }: { children: ReactNode }) {
+const gridClasses =
+	"mx-auto grid grid-cols-2 gap-x-3.5 gap-y-8 min-[601px]:gap-x-6 min-[601px]:gap-y-10 min-[901px]:w-4/5 min-[901px]:grid-cols-3 min-[901px]:gap-x-5.5 min-[901px]:gap-y-12";
+
+export default function Marketplace() {
 	const [products, setProducts] = useState<Product[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState("");
 	const [savedBox, setBox] = useState<BoxItem[] | null>(null);
+	const [boxTarget, setBoxTarget] = useState<Element | null>(null);
+	const boxFront = boxTarget?.querySelector("[data-garage-front]");
 	const box = savedBox ?? [];
 	const [notice, setNotice] = useState("");
-	const { params, navigate } = useQuery();
+	const { params, navigate } = useQuery("replace");
 	const product = products.find((p) => p.id === params.get("item"));
 	const showBox = params.get("box") === "open";
 	const boxProducts = box.flatMap((item) => {
@@ -33,6 +54,7 @@ export default function Marketplace({ children }: { children: ReactNode }) {
 		}
 	}, []);
 	useEffect(() => {
+		setBoxTarget(document.querySelector("[data-garage-logo]"));
 		setBox(readBox());
 		void load();
 	}, [load]);
@@ -70,77 +92,83 @@ export default function Marketplace({ children }: { children: ReactNode }) {
 
 	return (
 		<>
-			<header className="marketplace-header shell flex items-center justify-between gap-2">
-				<h1 className="wordmark">
-					<a href="/garage" aria-label="Garage home" className="flex items-center gap-1 md:gap-2">
-						<span
-							data-garage-logo
-							className="-ml-1.5 block size-16 md:-ml-2 md:size-20"
-							aria-hidden="true"
+			{boxTarget &&
+				createPortal(
+					<QueryLink
+						navigate={navigate}
+						href={href({ box: "open", item: null })}
+						className="absolute inset-0 rounded-lg"
+						aria-label={`Open your box, ${box.length} ${box.length === 1 ? "item" : "items"}`}
+						aria-haspopup="dialog"
+						title="Open your box"
+					/>,
+					boxTarget,
+				)}
+			{boxFront &&
+				createPortal(
+					<g
+						transform="translate(116 27) rotate(-13) scale(.6)"
+						display={box.length ? undefined : "none"}
+					>
+						<circle r="38" fill="white" />
+						<circle r="34" className="fill-red-600" />
+						<circle r="30" fill="none" stroke="white" strokeWidth="1.5" />
+						<text
+							className={cn("fill-white font-bold", box.length < 10 ? "text-5xl" : "text-4xl")}
+							textAnchor="middle"
+							dy="0.35em"
 						>
-							{children}
-						</span>
-						<span>
-							garage<span className="wordmark-dot">.</span>
-						</span>
-					</a>
-				</h1>
-				<QueryLink
-					navigate={navigate}
-					href={href({ box: "open", item: null })}
-					className="box-link"
-				>
-					<BoxIcon />
-					<span>Your box</span>
-					<span className="box-count">{box.length}</span>
-				</QueryLink>
-			</header>
-			<div className="shell marketplace">
+							{box.length}
+						</text>
+					</g>,
+					boxFront,
+				)}
+			<div>
 				{error ? (
-					<div className="empty-state">
+					<div className={emptyClasses}>
 						<ErrorMessage message={error} />
-						<button type="button" className="button" onClick={load}>
+						<button type="button" className={buttonClasses} onClick={load}>
 							Try again
 						</button>
 					</div>
 				) : loading ? (
-					<div
-						className="product-grid"
-						role="status"
-						aria-label="Loading products"
-						aria-busy="true"
-					>
+					<div className={gridClasses} role="status" aria-label="Loading products" aria-busy="true">
 						{[0, 1, 2].map((key) => (
-							<div key={key} className="loading-card" />
+							<div key={key} className={photoClasses} />
 						))}
 					</div>
 				) : products.length ? (
-					<div className="product-grid">
+					<div className={gridClasses}>
 						{products.map((p, index) => {
 							const added = box.some((v) => v.id === p.id);
 							return (
-								<article className="product-card" key={p.id}>
+								<article className="min-w-0" key={p.id}>
 									<QueryLink
 										navigate={navigate}
 										href={href({ item: p.id, box: null })}
-										className="photo-link"
+										className="group relative block rounded-lg hover:outline hover:outline-secondary hover:outline-offset-3"
 										aria-label={`View ${p.title}`}
 									>
 										<Photo product={p} eager={index < 3} />
-										<span className="photo-arrow">
+										<span className="absolute right-3 bottom-3 rounded-full bg-beige p-2 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 max-[601px]:hidden">
 											<Arrow />
 										</span>
 									</QueryLink>
-									<div className="card-meta">
-										<h2>
+									<div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5 max-[601px]:mt-3 max-[601px]:gap-x-2">
+										<h2 className="wrap-anywhere text-17 font-medium leading-[1.4] max-[601px]:text-15 hover:underline hover:underline-offset-3">
 											<QueryLink navigate={navigate} href={href({ item: p.id, box: null })}>
 												{p.title}
 											</QueryLink>
 										</h2>
-										<span className="card-price">{money(p.pricePaise)}</span>
+										<span className="text-sm/normal font-medium whitespace-nowrap tabular-nums">
+											{money(p.pricePaise)}
+										</span>
 										<button
 											type="button"
-											className={cn("add-button", added && "added")}
+											className={cn(
+												"col-start-2 row-span-2 row-start-1 grid size-11 place-items-center self-center",
+												added && "text-secondary",
+											)}
 											aria-label={added ? `Remove ${p.title} from box` : `Add ${p.title} to box`}
 											onClick={() => (added ? remove(p.id) : add(p))}
 										>
@@ -161,11 +189,11 @@ export default function Marketplace({ children }: { children: ReactNode }) {
 						})}
 					</div>
 				) : (
-					<div className="empty-state">
+					<div className={emptyClasses}>
 						<BoxIcon className="size-10" />
 						<h2>A little space for what’s next.</h2>
 						<p>The garage is empty for now. Check back for the next clear-out.</p>
-						<a className="text-link" href="/">
+						<a className={linkClasses} href="/">
 							Visit shrey.fyi <Arrow />
 						</a>
 					</div>
@@ -176,17 +204,22 @@ export default function Marketplace({ children }: { children: ReactNode }) {
 			</p>
 			{product && !showBox ? (
 				<Modal title="A closer look" close={close}>
-					<div className="product-detail">
-						<Photo product={product} eager />
-						<div className="detail-copy">
-							<p className="eyebrow">
-								{product.category} / {product.brand}
+					<div className="grid grid-cols-2 gap-8 p-6 max-[601px]:grid-cols-1 max-[601px]:gap-6 max-[601px]:p-4">
+						<Photo
+							product={product}
+							eager
+							className="max-[601px]:aspect-[1.2] max-[601px]:max-h-[40dvh] max-[601px]:w-full"
+						/>
+						<div className="flex min-w-0 flex-col items-start gap-4">
+							<h2 className="wrap-anywhere text-3xl leading-[1.2] font-[450] max-[601px]:text-2xl">
+								{product.title}
+							</h2>
+							<p className="text-xl/normal tabular-nums">{money(product.pricePaise)}</p>
+							<p className="wrap-anywhere text-sm/normal whitespace-pre-line">
+								{product.description}
 							</p>
-							<h2>{product.title}</h2>
-							<p className="detail-price">{money(product.pricePaise)}</p>
-							<p className="description">{product.description}</p>
 							<a
-								className="text-link"
+								className={cn(linkClasses, "mb-4 text-13")}
 								href={product.originalUrl}
 								target="_blank"
 								rel="noopener noreferrer"
@@ -195,7 +228,7 @@ export default function Marketplace({ children }: { children: ReactNode }) {
 							</a>
 							<button
 								type="button"
-								className="button full-width"
+								className={cn(buttonClasses, "mt-auto w-full max-[601px]:mt-2")}
 								onClick={() => {
 									add(product);
 									navigate(href({ item: null, box: "open" }));
@@ -204,25 +237,22 @@ export default function Marketplace({ children }: { children: ReactNode }) {
 								{box.some((v) => v.id === product.id) ? "View your box" : "Add to your box"}
 								<BoxIcon />
 							</button>
-							<p className="small text-secondary">
-								A request starts a conversation. I’ll confirm the details with you.
-							</p>
 						</div>
 					</div>
 				</Modal>
 			) : null}
 			{!loading && params.has("item") && !product && !showBox ? (
 				<Modal title="This thing has moved on" close={close}>
-					<div className="empty-state">
+					<div className={emptyClasses}>
 						<p>This listing is no longer available.</p>
-						<button type="button" className="button" onClick={close}>
+						<button type="button" className={buttonClasses} onClick={close}>
 							Back to the garage
 						</button>
 					</div>
 				</Modal>
 			) : null}
 			{showBox ? (
-				<Modal title={`Your box (${box.length})`} close={close} drawer>
+				<Modal title={`Your box (${box.length})`} close={close} mobileSheet>
 					<RequestBox
 						box={box}
 						products={boxProducts}
@@ -289,6 +319,7 @@ function RequestBox({
 					whatsapp,
 					bangalore,
 					city: data.get("city") ?? "",
+					notes: data.get("notes"),
 					company: data.get("company"),
 					productIds: products.map((p) => p.id),
 				}),
@@ -303,99 +334,112 @@ function RequestBox({
 	}
 	if (sent)
 		return (
-			<div className="request-success">
-				<span className="success-icon" aria-hidden="true">
+			<div
+				role="status"
+				className="flex flex-col gap-5 px-8 py-16 text-sm/normal max-[601px]:px-6 max-[601px]:py-12"
+			>
+				<span
+					className="mb-4 grid size-12 place-items-center rounded-full border border-secondary text-xl"
+					aria-hidden="true"
+				>
 					✓
 				</span>
-				<p className="eyebrow">Box request received</p>
-				<h3>Thanks. I’ll be in touch.</h3>
+				<p className="text-13 text-secondary">Box request received</p>
+				<h3 className="text-32 font-[450]">Thanks. I’ll be in touch.</h3>
 				<p>
 					I’ll confirm what’s available and work out the handover with you using the details you
 					shared.
 				</p>
-				<p className="small text-secondary">Your reference: {sent.slice(0, 8)}</p>
-				<button type="button" className="button" onClick={close}>
+				<p className="text-13 leading-[1.6] text-secondary">Your reference: {sent.slice(0, 8)}</p>
+				<button type="button" className={buttonClasses} onClick={close}>
 					Back to the garage <Arrow />
 				</button>
 			</div>
 		);
 	if (loading)
 		return (
-			<p className="empty-state" role="status">
+			<p className={emptyClasses} role="status">
 				Checking your box…
 			</p>
 		);
 	if (loadError)
 		return (
-			<div className="empty-state">
+			<div className={emptyClasses}>
 				<p>We couldn’t check availability.</p>
-				<button type="button" className="button" onClick={refresh}>
+				<button type="button" className={buttonClasses} onClick={refresh}>
 					Try again
 				</button>
 			</div>
 		);
 	if (!box.length)
 		return (
-			<div className="empty-state">
+			<div className={emptyClasses}>
 				<BoxIcon className="size-12" />
 				<h3>Room for something good.</h3>
 				<p>Add a few things you like, then send me a request.</p>
-				<button type="button" className="button" onClick={close}>
+				<button type="button" className={buttonClasses} onClick={close}>
 					Explore the garage <Arrow />
 				</button>
 			</div>
 		);
 	return (
-		<div className="box-content">
-			<p className="small text-secondary">
-				A box of possibilities. Nothing is reserved until I confirm it with you.
-			</p>
-			<ul className="box-items">
-				{box.map((item) => {
-					const product = products.find((p) => p.id === item.id);
-					return (
-						<li key={item.id}>
-							{product ? (
-								<Photo product={product} />
-							) : (
-								<div className="unavailable-photo">
-									<BoxIcon />
+		<div className="grid gap-6 px-4 py-5 md:grid-cols-2 md:gap-8 md:p-6">
+			<div>
+				<ul className="space-y-5">
+					{box.map((item) => {
+						const product = products.find((p) => p.id === item.id);
+						return (
+							<li key={item.id} className="flex gap-4">
+								{product ? (
+									<Photo product={product} thumbnail className="size-20 max-[601px]:size-16" />
+								) : (
+									<div className="grid size-20 shrink-0 place-items-center rounded-lg bg-tertiary max-[601px]:size-16">
+										<BoxIcon />
+									</div>
+								)}
+								<div>
+									<h3 className="wrap-anywhere text-sm/normal font-medium">{item.title}</h3>
+									<p className="text-13 leading-[1.6] text-secondary">
+										{product ? money(product.pricePaise) : "No longer available"}
+									</p>
+									<button
+										type="button"
+										className={cn(textButtonClasses, "text-13 leading-[1.6]")}
+										onClick={() => remove(item.id)}
+									>
+										Remove<span className="sr-only"> {item.title}</span>
+									</button>
 								</div>
-							)}
-							<div>
-								<h3>{item.title}</h3>
-								<p className="small text-secondary">
-									{product ? money(product.pricePaise) : "No longer available"}
-								</p>
-								<button type="button" className="text-button small" onClick={() => remove(item.id)}>
-									Remove<span className="sr-only"> {item.title}</span>
-								</button>
-							</div>
-						</li>
-					);
-				})}
-			</ul>
-			{unavailable.length ? (
-				<p className="form-error">Remove unavailable things before sending your request.</p>
-			) : null}
-			<div className="box-total">
-				<span>Box total</span>
-				<strong>{money(total)}</strong>
+							</li>
+						);
+					})}
+				</ul>
+				{unavailable.length ? (
+					<p className={cn(errorClasses, "mt-4")}>
+						Remove unavailable things before sending your request.
+					</p>
+				) : null}
+				<div className="flex justify-between pt-5 text-15 tabular-nums">
+					<span>Box total</span>
+					<strong>{money(total)}</strong>
+				</div>
 			</div>
 			{products.length ? (
 				<form
-					className="request-form"
+					className="flex flex-col gap-4"
 					onSubmit={submit}
 					onInput={(event) => {
 						const form = event.currentTarget;
 						(form.elements.namedItem("whatsapp") as HTMLInputElement).setCustomValidity("");
 					}}
 				>
-					<h3>Let’s get this to you.</h3>
-					<p className="small text-secondary">Leave your name and at least one way to reach you.</p>
-					<label>
+					<p className="text-13 leading-[1.6] text-secondary">
+						Leave your name and at least one way to reach you.
+					</p>
+					<label className={labelClasses}>
 						Your name
 						<input
+							className={fieldClasses}
 							name="name"
 							autoComplete="name"
 							required
@@ -403,20 +447,22 @@ function RequestBox({
 							placeholder="e.g. Aditi…"
 						/>
 					</label>
-					<label>
-						WhatsApp number <span className="label-hint">with country code</span>
+					<label className={labelClasses}>
+						WhatsApp number
 						<input
+							className={fieldClasses}
 							name="whatsapp"
 							type="tel"
 							inputMode="tel"
 							autoComplete="tel"
 							maxLength={30}
-							placeholder="+91 98765 43210…"
+							placeholder="98765 43210…"
 						/>
 					</label>
-					<label>
+					<label className={labelClasses}>
 						Email address
 						<input
+							className={fieldClasses}
 							name="email"
 							type="email"
 							autoComplete="email"
@@ -425,7 +471,11 @@ function RequestBox({
 							placeholder="you@example.com…"
 						/>
 					</label>
-					<label className="checkbox-label">
+					<label className={labelClasses}>
+						Additional notes (optional)
+						<textarea className={fieldClasses} name="notes" rows={3} maxLength={1000} />
+					</label>
+					<label className={checkboxClasses}>
 						<input
 							name="bangalore"
 							type="checkbox"
@@ -435,9 +485,10 @@ function RequestBox({
 						I’m in Bangalore
 					</label>
 					{!bangalore ? (
-						<label>
+						<label className={labelClasses}>
 							Your city
 							<input
+								className={fieldClasses}
 								name="city"
 								required
 								autoComplete="address-level2"
@@ -446,32 +497,33 @@ function RequestBox({
 							/>
 						</label>
 					) : null}
-					<div className="honeypot" aria-hidden="true">
-						<label>
+					<div className="sr-only" aria-hidden="true">
+						<label className={labelClasses}>
 							Company
 							<input name="company" tabIndex={-1} autoComplete="off" />
 						</label>
 					</div>
 					<ErrorMessage message={error} />
 					{error ? (
-						<button type="button" className="text-button small" onClick={refresh}>
+						<button
+							type="button"
+							className={cn(textButtonClasses, "text-13 leading-[1.6]")}
+							onClick={refresh}
+						>
 							Refresh availability
 						</button>
 					) : null}
 					<button
 						type="submit"
-						className="button full-width"
+						className={cn(buttonClasses, "w-full")}
 						disabled={sending || unavailable.length > 0}
 					>
 						{sending ? "Sending your request…" : "Send box request"}
 						<Arrow />
 					</button>
-					<p className="small text-secondary">
-						Your details are only used to arrange this request. No payment is collected here.
-					</p>
 				</form>
 			) : (
-				<button type="button" className="button full-width" onClick={close}>
+				<button type="button" className={cn(buttonClasses, "w-full self-end")} onClick={close}>
 					Back to the garage
 				</button>
 			)}

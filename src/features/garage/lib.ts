@@ -8,6 +8,11 @@ export const money = (paise: number) =>
 				currency: "INR",
 				maximumFractionDigits: paise % 100 ? 2 : 0,
 			}).format(paise / 100);
+export function whatsappLink(number: string) {
+	const digits = number.replace(/\D/g, "");
+	const local = !number.startsWith("+") && /^[6-9]\d{9}$/.test(digits);
+	return `https://wa.me/${local ? "91" : ""}${digits}`;
+}
 export class ApiError extends Error {
 	constructor(
 		message: string,

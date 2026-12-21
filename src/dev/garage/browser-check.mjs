@@ -30,34 +30,54 @@ const stamp = Date.now();
 try {
 	browser(["set", "viewport", "390", "844"]);
 	open(`/garage?qa=${stamp}`);
-	wait("document.querySelectorAll('.product-card').length === 5");
+	wait("document.querySelectorAll('main article').length === 5");
 	evaluate(`(() => {
 		if (document.documentElement.scrollWidth > innerWidth) throw Error('Mobile page overflows');
 		localStorage.removeItem('garage.box.v1');
 		return 'Mobile layout passed';
 	})()`);
 	open(`/garage?qa=${stamp + 1}`);
-	wait("document.querySelectorAll('.product-card').length === 5");
+	wait("document.querySelectorAll('main article').length === 5");
 	evaluate(
 		"document.querySelector('a[aria-label=\"View A trusty claw hammer\"]').closest('article').querySelector('button').click()",
 	);
 	evaluate(
 		"document.querySelector('a[aria-label=\"View V60 coffee dripper\"]').closest('article').querySelector('button').click()",
 	);
-	wait("document.querySelector('.box-count').textContent === '2'");
+	wait("document.querySelector('[data-garage-front] text').textContent === '2'");
 	open(`/garage?qa=${stamp + 2}`);
 	wait(
-		"document.querySelector('.box-count')?.textContent === '2' && document.querySelectorAll('.product-card').length === 5",
+		"document.querySelector('[data-garage-front] text')?.textContent === '2' && document.querySelectorAll('main article').length === 5",
 	);
+	const garageHistoryLength = evaluate("history.length");
 	click('a[aria-label="View V60 coffee dripper"]');
-	wait("Boolean(document.querySelector('dialog[open] .product-detail'))");
+	wait("Boolean(document.querySelector('dialog[open] a[target=_blank]'))");
+	assert.equal(evaluate("history.length"), garageHistoryLength, "Opening an item added history");
 	evaluate(
 		"(() => { if(!document.querySelector('dialog').contains(document.activeElement)) throw Error('Dialog did not receive focus'); return 'Dialog focus passed'; })()",
 	);
 	browser(["press", "Escape"]);
 	wait("!document.querySelector('dialog')");
-	click(".box-link");
+	assert.equal(evaluate("history.length"), garageHistoryLength, "Closing an item added history");
+	click("[data-garage-logo] a");
 	wait("Boolean(document.querySelector('input[name=name]'))");
+	assert.equal(evaluate("history.length"), garageHistoryLength, "Opening the box added history");
+	evaluate(`(() => {
+		const dialog = document.querySelector("dialog[open]");
+		const rect = dialog.getBoundingClientRect();
+		if (rect.width !== innerWidth || Math.abs(rect.bottom - innerHeight) > 1)
+			throw Error("Mobile box is not a bottom sheet");
+		if ([...dialog.querySelectorAll("li")].some(item => getComputedStyle(item).borderBottomWidth !== "0px"))
+			throw Error("Box items have dividers");
+	})()`);
+	browser(["set", "viewport", "1111", "1031"]);
+	evaluate(`(() => {
+		const rect = document.querySelector("dialog[open]").getBoundingClientRect();
+		if (rect.left <= 0 || Math.abs(rect.left + rect.right - innerWidth) > 1 ||
+			Math.abs(rect.top + rect.bottom - innerHeight) > 1)
+			throw Error("Desktop box is not centered");
+	})()`);
+	browser(["set", "viewport", "390", "844"]);
 	click("button[type=submit]");
 	evaluate(
 		"(() => { if(document.activeElement.name!=='name') throw Error('Missing name is not focused'); return 'Required name passed'; })()",
@@ -68,14 +88,15 @@ try {
 		"(() => { if(!document.querySelector('[name=whatsapp]').validationMessage) throw Error('Missing contact accepted'); return 'Required contact passed'; })()",
 	);
 	fill("email", "garage-browser-check@example.com");
+	fill("notes", "Saturday pickup works for me.");
 	click("input[name=bangalore]");
 	wait("Boolean(document.querySelector('[name=city]'))");
 	fill("city", "Mumbai");
 	browser(["screenshot", "/tmp/garage-box.png"]);
 	click("button[type=submit]");
-	wait("Boolean(document.querySelector('.request-success'))");
+	wait("Boolean(document.querySelector('dialog [role=status]'))");
 	evaluate(
-		"(() => { if(document.querySelector('.box-count').textContent!=='0') throw Error('Sent box not cleared'); return 'Box request sent'; })()",
+		"(() => { if(document.querySelector('[data-garage-front] text').textContent!=='0') throw Error('Sent box not cleared'); return 'Box request sent'; })()",
 	);
 	open(`/garage/admin?qa=${stamp}`);
 	wait("Boolean(document.querySelector('[name=password]'))");
@@ -83,8 +104,8 @@ try {
 	evaluate(
 		`(() => { const input=document.querySelector('[name=password]'); input.value=${JSON.stringify(password)}; input.form.requestSubmit(); return 'Signing in'; })()`,
 	);
-	wait("Boolean(document.querySelector('.admin-toolbar'))");
-	click(".admin-toolbar a.button");
+	wait("Boolean(document.querySelector('main a[href$=\"edit=new\"]'))");
+	click('main a[href$="edit=new"]');
 	wait("Boolean(document.querySelector('[name=title]'))");
 	fill("title", "Local browser test listing");
 	fill(
@@ -102,41 +123,41 @@ try {
 		fileURLToPath(new URL("../../../src/assets/widgets/hammer.webp", import.meta.url)),
 	]);
 	click("button[type=submit]");
-	wait("Boolean(document.querySelector('.admin-toolbar'))");
+	wait("Boolean(document.querySelector('main a[href$=\"edit=new\"]'))");
 	open(`/garage?qa=${stamp + 3}`);
-	wait("document.querySelectorAll('.product-card').length === 6");
+	wait("document.querySelectorAll('main article').length === 6");
 	evaluate(
-		"(() => { const p=[...document.querySelectorAll('.product-card')].find(p=>p.textContent.includes('Local browser test listing')); if(!p.querySelector('img') || !p.textContent.includes('Free')) throw Error('Photo or free price missing'); return 'Listing published'; })()",
+		"(() => { const p=[...document.querySelectorAll('main article')].find(p=>p.textContent.includes('Local browser test listing')); if(!p.querySelector('img') || !p.textContent.includes('Free')) throw Error('Photo or free price missing'); return 'Listing published'; })()",
 	);
 	evaluate(
-		"[...document.querySelectorAll('.product-card')].find(p=>p.textContent.includes('Local browser test listing')).querySelector('a').click()",
+		"[...document.querySelectorAll('main article')].find(p=>p.textContent.includes('Local browser test listing')).querySelector('a').click()",
 	);
 	wait(
-		"document.querySelector('dialog .eyebrow')?.textContent.includes('Browser test category / Test brand')",
+		"document.querySelector('dialog[open]')?.textContent.includes('Local browser test listing') && !document.querySelector('dialog[open]').textContent.includes('Browser test category')",
 	);
-	wait("document.querySelector('dialog .product-detail img')?.naturalWidth > 0");
+	wait("document.querySelector('dialog img')?.naturalWidth > 0");
 	browser(["press", "Escape"]);
 	wait("!document.querySelector('dialog')");
 	evaluate(
-		"location.href='/garage/admin?edit='+new URL([...document.querySelectorAll('.product-card')].find(p=>p.textContent.includes('Local browser test listing')).querySelector('a').href).searchParams.get('item')",
+		"location.href='/garage/admin?edit='+new URL([...document.querySelectorAll('main article')].find(p=>p.textContent.includes('Local browser test listing')).querySelector('a').href).searchParams.get('item')",
 	);
 	wait("Boolean(document.querySelector('[name=status]'))");
 	browser(["select", "[name=status]", "reserved"]);
 	click("button[type=submit]");
-	wait("Boolean(document.querySelector('.admin-toolbar'))");
+	wait("Boolean(document.querySelector('main a[href$=\"edit=new\"]'))");
 	open(`/garage?qa=${stamp + 4}`);
-	wait("document.querySelectorAll('.product-card').length === 5");
+	wait("document.querySelectorAll('main article').length === 5");
 	evaluate(
-		"(() => { if (document.querySelector('.product-grid').textContent.includes('Local browser test listing')) throw Error('Reserved item is still visible'); return 'Reserved listing hidden'; })()",
+		"(() => { if (document.querySelector('main').textContent.includes('Local browser test listing')) throw Error('Reserved item is still visible'); return 'Reserved listing hidden'; })()",
 	);
 	open("/garage/admin?view=requests");
-	wait("Boolean(document.querySelector('.request-card'))");
+	wait("Boolean(document.querySelector('main article:has(select)'))");
 	evaluate(
-		"(() => { const card=[...document.querySelectorAll('.request-card')].find(e=>e.textContent.includes('Local browser check')); if(!card || !card.textContent.includes('Mumbai') || card.querySelectorAll('li').length!==2 || !card.textContent.includes('₹900')) throw Error('Inbox request does not match the box'); return 'Request inbox passed'; })()",
+		"(() => { const card=[...document.querySelectorAll('main article:has(select)')].find(e=>e.textContent.includes('Local browser check')); if(!card || !card.textContent.includes('Mumbai') || !card.textContent.includes('Saturday pickup works for me.') || card.querySelectorAll('li').length!==2 || !card.textContent.includes('₹900')) throw Error('Inbox request does not match the box'); return 'Request inbox passed'; })()",
 	);
 	browser(["screenshot", "/tmp/garage-admin.png"]);
-	browser(["select", ".request-card select", "contacted"]);
-	wait("document.querySelector('.status-tag')?.textContent === 'contacted'");
+	browser(["select", "main article:has(select) select", "contacted"]);
+	wait("document.querySelector('main article header span')?.textContent === 'contacted'");
 	evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent==='Sign out').click()");
 	wait("Boolean(document.querySelector('[name=password]'))");
 	evaluate(
@@ -144,10 +165,10 @@ try {
 	);
 	browser(["set", "viewport", "1440", "1000"]);
 	open(`/garage?qa=${stamp + 5}`);
-	wait("document.querySelectorAll('.product-card').length === 5");
+	wait("document.querySelectorAll('main article').length === 5");
 	browser(["screenshot", "/tmp/garage-desktop.png"]);
 	console.log(
-		"Browser checks passed: mobile layout, product category and brand, saved box, native dialog focus, form validation, alternate city, requests, login, photo upload, free listing, availability, private inbox, and logout.",
+		"Browser checks passed: mobile layout, product details, saved box, native dialog focus, form validation, alternate city, requests, login, photo upload, free listing, availability, private inbox, and logout.",
 	);
 } catch (error) {
 	console.error(browser(["snapshot", "-i"]));

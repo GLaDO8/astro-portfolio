@@ -259,6 +259,7 @@ export function GarageBox({
 	open?: boolean;
 }) {
 	const closed = useMotionValue(90);
+	const corrugation = useId();
 	const { frontLeft, frontRight, backRight, backLeft } = rim;
 	const flapAngle = angle ?? closed;
 	const front = useFlap(frontLeft, frontRight, [21.5, -17], flapAngle);
@@ -270,6 +271,18 @@ export function GarageBox({
 			viewBox="0 0 224 224"
 			className="relative size-full origin-[50%_80%] overflow-visible"
 		>
+			<defs>
+				<linearGradient
+					id={corrugation}
+					gradientUnits="userSpaceOnUse"
+					x2="4.6"
+					spreadMethod="repeat"
+				>
+					<stop stopColor="#713d18" stopOpacity=".035" />
+					<stop offset=".5" stopColor="#ffe9b0" stopOpacity=".028" />
+					<stop offset="1" stopColor="#713d18" stopOpacity=".035" />
+				</linearGradient>
+			</defs>
 			<g
 				className="widget-surface widget-shadow"
 				fill="white"
@@ -285,6 +298,7 @@ export function GarageBox({
 			<path d="M23 73 66 39 68 78Z" fill="#754622" />
 			<g transform="matrix(.384 -.304 .045 .884 153 86)">
 				<rect width="112" height="112" fill="#be8c51" />
+				<rect width="112" height="112" fill={`url(#${corrugation})`} />
 				<image href={cardboard.src} width="112" height="112" opacity=".22" />
 				<path d="M40 0H72V38L67 36 64 39 60 37 43 40 40 38Z" fill="#ffe4b4" />
 				<path
@@ -292,8 +306,9 @@ export function GarageBox({
 					d="M1 20h22v2H1zM1 8l5-8 5 8H8v10H4V8zm12 0 5-8 5 8h-3v10h-4V8z"
 				/>
 			</g>
-			<g transform="matrix(.855 .0855 .045 .884 23 73)">
+			<g data-garage-front="" transform="matrix(.855 .0855 .045 .884 23 73)">
 				<rect width="152" height="112" fill="#eac78a" />
+				<rect width="152" height="112" fill={`url(#${corrugation})`} />
 				<image
 					href={cardboard.src}
 					width="152"
@@ -313,9 +328,11 @@ export function GarageBox({
 				<image href={smiley} x="94" y="54" width="38" height="38" transform="rotate(13 113 73)" />
 			</g>
 			<motion.polygon points={back.points} fill="#f0d59a" />
+			<motion.polygon points={back.points} fill={`url(#${corrugation})`} />
 			<motion.polygon points={back.tape} fill="#f9eac3" />
 			<AnimatePresence>{open && <BoxGlow />}</AnimatePresence>
 			<motion.polygon points={front.points} fill="#f0d59a" />
+			<motion.polygon points={front.points} fill={`url(#${corrugation})`} />
 			<motion.polygon points={front.tape} fill="#f9eac3" />
 		</svg>
 	);

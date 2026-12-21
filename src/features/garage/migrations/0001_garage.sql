@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS garage.requests (
   status TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'contacted', 'closed')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+ALTER TABLE garage.requests ADD COLUMN IF NOT EXISTS notes TEXT NOT NULL DEFAULT '';
 CREATE INDEX IF NOT EXISTS requests_created ON garage.requests(created_at DESC);
 CREATE TABLE IF NOT EXISTS garage.sessions (token_hash TEXT PRIMARY KEY, expires_at BIGINT NOT NULL);
 CREATE TABLE IF NOT EXISTS garage.rate_limits (key TEXT PRIMARY KEY, attempts INTEGER NOT NULL, expires_at BIGINT NOT NULL);
