@@ -1,9 +1,8 @@
 import sharp from "sharp";
 import { sessionCookie, sha256, verifyPassword } from "./auth.ts";
 import type { GarageEnv } from "./types.ts";
-import { HttpError, productInput, requestInput } from "./validation.ts";
+import { HttpError, parseProducts, productInput, requestInput } from "./validation.ts";
 
-const columns = `id, title, description, category, brand, original_url AS "originalUrl", price_paise AS "pricePaise", image_key AS "imageKey", status`;
 const json = (data: unknown, status = 200, headers: HeadersInit = {}) =>
 	Response.json(data, {
 		status,
@@ -46,6 +45,9 @@ async function body(request: Request) {
 		throw new HttpError(400, "Check the form and try again.");
 	}
 }
+// Local editor sessions and per-instance throttling expire with the server process.
+const sessions = new Map<string, number>();
+const attempts = new Map<string, { count: number; expires: number }>();
 async function rateLimit(
 	request: Request,
 	env: GarageEnv,
@@ -53,18 +55,17 @@ async function rateLimit(
 	max: number,
 	seconds: number,
 ) {
-	const now = Math.floor(Date.now() / 1000);
-	const window = Math.floor(now / seconds);
-	const key = await sha256(`${scope}:${env.clientIp(request)}:${window}`);
-	const result = await env.db.query<{ attempts: number }>(
-		"INSERT INTO garage.rate_limits (key, attempts, expires_at) VALUES ($1, 1, $2) ON CONFLICT(key) DO UPDATE SET attempts = garage.rate_limits.attempts + 1 RETURNING attempts",
-		[key, (window + 1) * seconds],
-	);
-	// Amortize expiry cleanup without a separate cron job.
-	if (Math.random() < 0.02)
-		await env.db.query("DELETE FROM garage.rate_limits WHERE expires_at < $1", [now]);
-	if (!result.rows[0] || result.rows[0].attempts > max)
-		throw new HttpError(429, `Too many attempts. Try again in ${Math.ceil(seconds / 60)} minutes.`);
+	const now = Date.now();
+	const key = await sha256(`${scope}:${env.clientIp(request)}`);
+	for (const [id, entry] of attempts) if (entry.expires <= now) attempts.delete(id);
+	const entry = attempts.get(key) ?? { count: 0, expires: now + seconds * 1000 };
+	entry.count++;
+	attempts.set(key, entry);
+	if (entry.count > max)
+		throw new HttpError(
+			429,
+			`Too many attempts. Try again in ${Math.ceil((entry.expires - now) / 60000)} minutes.`,
+		);
 }
 async function session(request: Request, env: GarageEnv) {
 	const token = request.headers
@@ -72,11 +73,7 @@ async function session(request: Request, env: GarageEnv) {
 		?.match(/(?:^|;\s*)garage_session=([a-f0-9-]{72})(?:;|$)/)?.[1];
 	if (!token || !env.passwordHash) return null;
 	const hash = await sha256(`${env.passwordHash}:${token}`);
-	const result = await env.db.query(
-		"SELECT token_hash FROM garage.sessions WHERE token_hash = $1 AND expires_at > $2",
-		[hash, Date.now()],
-	);
-	return result.rows.length ? hash : null;
+	return (sessions.get(hash) ?? 0) > Date.now() ? hash : null;
 }
 async function handle(request: Request, env: GarageEnv): Promise<Response> {
 	const url = new URL(request.url);
@@ -85,11 +82,7 @@ async function handle(request: Request, env: GarageEnv): Promise<Response> {
 		throw new HttpError(403, "Open this website directly and try again.");
 	if (path === "/api/garage/products" && request.method === "GET")
 		return json({
-			products: (
-				await env.db.query(
-					`SELECT ${columns} FROM garage.products WHERE status = 'available' ORDER BY created_at DESC, id`,
-				)
-			).rows,
+			products: parseProducts(env.readProducts()).filter((p) => p.status === "available"),
 			demo: Boolean(env.demo),
 		});
 	if (path === "/api/garage/session" && request.method === "GET")
@@ -106,70 +99,36 @@ async function handle(request: Request, env: GarageEnv): Promise<Response> {
 			throw new HttpError(401, "That password didn’t match. Try again.");
 		const token = crypto.randomUUID() + crypto.randomUUID();
 		const hash = await sha256(`${env.passwordHash}:${token}`);
-		await env.db.query("DELETE FROM garage.sessions WHERE expires_at < $1", [Date.now()]);
-		await env.db.query("INSERT INTO garage.sessions (token_hash, expires_at) VALUES ($1, $2)", [
-			hash,
-			Date.now() + 43200000,
-		]);
+		for (const [id, expires] of sessions) if (expires <= Date.now()) sessions.delete(id);
+		sessions.set(hash, Date.now() + 43200000);
 		return json({ ok: true }, 200, { "Set-Cookie": sessionCookie(token, url) });
 	}
 	if (path === "/api/garage/logout" && request.method === "POST") {
 		const hash = await session(request, env);
-		if (hash) await env.db.query("DELETE FROM garage.sessions WHERE token_hash = $1", [hash]);
+		if (hash) sessions.delete(hash);
 		return json({ ok: true }, 200, { "Set-Cookie": sessionCookie("", url, 0) });
 	}
 	if (path === "/api/garage/requests" && request.method === "POST") {
 		const input = requestInput(await body(request));
 		await rateLimit(request, env, "requests", 6, 3600);
-		// Availability and price snapshots are selected in one atomic statement.
-		const result = await env.db.query(
-			`INSERT INTO garage.requests (id, name, email, whatsapp, city, notes, items)
-			SELECT $1, $2, $3, $4, $5, $6, jsonb_agg(jsonb_build_object('id', id, 'title', title, 'pricePaise', price_paise) ORDER BY id)
-			FROM garage.products WHERE id = ANY($7::text[]) AND status = 'available' HAVING count(*) = $8
-			ON CONFLICT (id) DO NOTHING RETURNING id`,
-			[
-				input.id,
-				input.name,
-				input.email,
-				input.whatsapp,
-				input.city,
-				input.notes,
-				input.productIds,
-				input.productIds.length,
-			],
-		);
-		if (!result.rows.length) {
-			const previous = (
-				await env.db.query<{
-					name: string;
-					email: string;
-					whatsapp: string;
-					city: string;
-					notes: string;
-					items: { id: string }[];
-				}>("SELECT name,email,whatsapp,city,notes,items FROM garage.requests WHERE id=$1", [
-					input.id,
-				])
-			).rows[0];
-			if (!previous)
-				throw new HttpError(
-					409,
-					"Something in your box is no longer available. Refresh the page, review your box, and try again.",
-				);
-			if (
-				previous.name !== input.name ||
-				previous.email !== input.email ||
-				previous.whatsapp !== input.whatsapp ||
-				previous.city !== input.city ||
-				previous.notes !== input.notes ||
-				previous.items.length !== input.productIds.length ||
-				!previous.items.every((item) => input.productIds.includes(item.id))
-			) {
-				throw new HttpError(
-					409,
-					"This request was already sent with different details. Reopen your box to start a new request.",
-				);
-			}
+		const items = parseProducts(env.readProducts())
+			.filter((p) => p.status === "available" && input.productIds.includes(p.id))
+			.map(({ id, title, pricePaise }) => ({ id, title, pricePaise }));
+		if (items.length !== input.productIds.length)
+			throw new HttpError(
+				409,
+				"Something in your box is no longer available. Refresh the page, review your box, and try again.",
+			);
+		if (env.demo) return json({ id: input.id, demo: true });
+		if (!env.notifyRequest) throw new HttpError(503, "Requests are unavailable on this preview.");
+		try {
+			await env.notifyRequest({ ...input, items });
+		} catch {
+			console.error("Garage email delivery failed for request", input.id);
+			throw new HttpError(
+				503,
+				"Couldn’t send your request. Your box is still here. Please try again.",
+			);
 		}
 		return json({ ok: true, id: input.id }, 201);
 	}
@@ -177,53 +136,29 @@ async function handle(request: Request, env: GarageEnv): Promise<Response> {
 		if (!(await session(request, env)))
 			throw new HttpError(401, "Your session has ended. Sign in again.");
 		if (path === "/api/garage/admin/products" && request.method === "GET") {
-			const [products, counts] = await Promise.all([
-				env.db.query(`SELECT ${columns} FROM garage.products ORDER BY created_at DESC, id`),
-				env.db.query<{ count: number }>(
-					"SELECT count(*)::int AS count FROM garage.requests WHERE status='new'",
-				),
-			]);
-			return json({ products: products.rows, newCount: counts.rows[0].count });
+			return json({ products: parseProducts(env.readProducts()) });
 		}
 		const productMatch = path.match(/^\/api\/garage\/admin\/products\/([a-f0-9-]{36})$/);
 		if (
 			(path === "/api/garage/admin/products" && request.method === "POST") ||
-			(productMatch && request.method === "PUT")
+			(productMatch && ["PUT", "DELETE"].includes(request.method))
 		) {
-			const p = productInput(await body(request));
-			if (p.imageKey && !(await env.photos.exists(p.imageKey)))
+			if (!env.editor) throw new HttpError(403, "Edit listings in your local checkout.");
+			const product = request.method === "DELETE" ? null : productInput(await body(request));
+			if (product?.imageKey && !env.editor.hasPhoto(product.imageKey))
 				throw new HttpError(400, "This photo is missing. Upload it again.");
-			const canonical = await env.db.query<{ category: string }>(
-				"SELECT category FROM garage.products WHERE lower(category) = lower($1) ORDER BY created_at LIMIT 1",
-				[p.category],
-			);
-			p.category = canonical.rows[0]?.category ?? p.category;
 			const id = productMatch?.[1] ?? crypto.randomUUID();
-			const values = [
-				p.title,
-				p.description,
-				p.category,
-				p.brand,
-				p.originalUrl,
-				p.pricePaise,
-				p.imageKey,
-				p.status,
-				id,
-			];
-			const result = productMatch
-				? await env.db.query(
-						"UPDATE garage.products SET title=$1, description=$2, category=$3, brand=$4, original_url=$5, price_paise=$6, image_key=$7, status=$8, updated_at=now() WHERE id=$9 RETURNING id",
-						values,
-					)
-				: await env.db.query(
-						"INSERT INTO garage.products (title, description, category, brand, original_url, price_paise, image_key, status, id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id",
-						values,
-					);
-			if (!result.rows.length)
-				throw new HttpError(404, "This listing no longer exists. Reload the page.");
+			const products = parseProducts(env.readProducts());
+			const index = products.findIndex((p) => p.id === id);
+			if (productMatch && index === -1) throw new HttpError(404, "This listing no longer exists.");
+			if (!product) products.splice(index, 1);
+			else if (productMatch) products[index] = { id, ...product };
+			else products.unshift({ id, ...product });
+			env.editor.writeProducts(products);
 			return json({ id }, productMatch ? 200 : 201);
 		}
 		if (path === "/api/garage/admin/photos" && request.method === "POST") {
+			if (!env.editor) throw new HttpError(403, "Edit listings in your local checkout.");
 			const bytes = await limitedBody(request, 4 * 1024 * 1024);
 			let photo: Buffer;
 			try {
@@ -244,37 +179,13 @@ async function handle(request: Request, env: GarageEnv): Promise<Response> {
 				);
 			}
 			const key = `${crypto.randomUUID()}.webp`;
-			await env.photos.put(key, photo, "image/webp");
+			await env.editor.putPhoto(key, photo);
 			return json({ key }, 201);
-		}
-		if (path === "/api/garage/admin/requests" && request.method === "GET") {
-			const page = Number(url.searchParams.get("page") ?? 1);
-			if (!Number.isSafeInteger(page) || page < 1 || page > 1000000)
-				throw new HttpError(400, "Invalid page.");
-			const pageSize = 25;
-			const { rows } = await env.db.query(
-				'SELECT id, name, email, whatsapp, city, notes, items, status, created_at AS "createdAt" FROM garage.requests ORDER BY created_at DESC, id LIMIT $1 OFFSET $2',
-				[pageSize + 1, (page - 1) * pageSize],
-			);
-			return json({ requests: rows.slice(0, pageSize), hasMore: rows.length > pageSize });
-		}
-		const requestMatch = path.match(/^\/api\/garage\/admin\/requests\/([a-f0-9-]{36})$/);
-		if (requestMatch && request.method === "PATCH") {
-			const { status } = await body(request);
-			if (!["new", "contacted", "closed"].includes(String(status)))
-				throw new HttpError(400, "Choose a valid request status.");
-			const result = await env.db.query(
-				"UPDATE garage.requests SET status = $1 WHERE id = $2 RETURNING id",
-				[status, requestMatch[1]],
-			);
-			if (!result.rows.length)
-				throw new HttpError(404, "This request no longer exists. Reload the page.");
-			return json({ ok: true });
 		}
 	}
 	const imageMatch = path.match(/^\/api\/garage\/images\/([a-f0-9-]{36}\.(?:jpg|png|webp))$/);
-	if (imageMatch && ["GET", "HEAD"].includes(request.method)) {
-		const response = await env.photos.get(imageMatch[1]);
+	if (env.editor && imageMatch && ["GET", "HEAD"].includes(request.method)) {
+		const response = await env.editor.getPhoto(imageMatch[1]);
 		if (!response) throw new HttpError(404, "Photo not found.");
 		return request.method === "HEAD"
 			? new Response(null, { status: response.status, headers: response.headers })

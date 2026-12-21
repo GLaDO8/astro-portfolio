@@ -1,3 +1,4 @@
+import type { Product } from "../types";
 export class HttpError extends Error {
 	constructor(
 		public status: number,
@@ -13,10 +14,9 @@ export function text(value: unknown, label: string, max: number, required = true
 	return value.trim();
 }
 
-export function productInput(body: Record<string, unknown>) {
+export function productInput(body: Record<string, unknown>): Omit<Product, "id"> {
 	const title = text(body.title, "a product name", 120);
 	const description = text(body.description, "a description", 4000);
-	const category = text(body.category, "a category", 50).replace(/\s+/g, " ");
 	const brand = text(body.brand, "the original brand", 80);
 	const originalUrl = text(body.originalUrl, "the original product link", 2000);
 	try {
@@ -30,7 +30,7 @@ export function productInput(body: Record<string, unknown>) {
 		(body.pricePaise as number) > 1000000000
 	)
 		throw new HttpError(400, "Enter a valid price, or mark the product as free.");
-	if (!["draft", "available", "reserved", "gone"].includes(String(body.status)))
+	if (body.status !== "available" && body.status !== "unavailable")
 		throw new HttpError(400, "Choose a valid availability.");
 	const imageKey =
 		body.imageKey === null || body.imageKey === "" ? null : text(body.imageKey, "a photo", 100);
@@ -39,15 +39,24 @@ export function productInput(body: Record<string, unknown>) {
 	return {
 		title,
 		description,
-		category,
 		brand,
 		originalUrl,
 		pricePaise: body.pricePaise as number,
-		status: String(body.status),
+		status: body.status,
 		imageKey,
 	};
 }
 
+export function parseProducts(data: unknown): Product[] {
+	if (!Array.isArray(data)) throw new Error("Invalid Garage catalog");
+	const ids = new Set<string>();
+	return data.map((row) => {
+		if (typeof row?.id !== "string" || !/^[a-f0-9-]{36}$/.test(row.id) || ids.has(row.id))
+			throw new Error("Invalid or duplicate Garage product ID");
+		ids.add(row.id);
+		return { id: row.id, ...productInput(row) };
+	});
+}
 export function requestInput(body: Record<string, unknown>) {
 	const id = text(body.id, "a request ID", 36);
 	if (!/^[a-f0-9-]{36}$/.test(id)) throw new HttpError(400, "Reload the page and try again.");

@@ -95,9 +95,7 @@ try {
 	browser(["screenshot", "/tmp/garage-box.png"]);
 	click("button[type=submit]");
 	wait("Boolean(document.querySelector('dialog [role=status]'))");
-	evaluate(
-		"(() => { if(document.querySelector('[data-garage-front] text').textContent!=='0') throw Error('Sent box not cleared'); return 'Box request sent'; })()",
-	);
+	wait("document.querySelector('dialog [role=status]')?.textContent.includes('No email was sent')");
 	open(`/garage/admin?qa=${stamp}`);
 	wait("Boolean(document.querySelector('[name=password]'))");
 	const password = readFileSync(path.join(localGarageDir, ".local-admin-password"), "utf8").trim();
@@ -110,9 +108,11 @@ try {
 	fill("title", "Local browser test listing");
 	fill(
 		"description",
-		"Synthetic listing used to verify photo uploads, free listings, and category visibility.",
+		"Synthetic listing used to verify photo uploads, free listings, and availability.",
 	);
-	fill("category", "Browser test category");
+	wait(
+		"!document.querySelector('[name=category]') && document.querySelector('[name=status]').options.length===2",
+	);
 	fill("brand", "Test brand");
 	fill("originalUrl", "https://example.com/product");
 	click("input[name=free]");
@@ -122,8 +122,8 @@ try {
 		"[name=photo]",
 		fileURLToPath(new URL("../../../src/assets/widgets/hammer.webp", import.meta.url)),
 	]);
-	click("button[type=submit]");
-	wait("Boolean(document.querySelector('main a[href$=\"edit=new\"]'))");
+	click("dialog button[type=submit]");
+	wait("!document.querySelector('dialog') && document.querySelector('main article')");
 	open(`/garage?qa=${stamp + 3}`);
 	wait("document.querySelectorAll('main article').length === 6");
 	evaluate(
@@ -133,7 +133,7 @@ try {
 		"[...document.querySelectorAll('main article')].find(p=>p.textContent.includes('Local browser test listing')).querySelector('a').click()",
 	);
 	wait(
-		"document.querySelector('dialog[open]')?.textContent.includes('Local browser test listing') && !document.querySelector('dialog[open]').textContent.includes('Browser test category')",
+		"document.querySelector('dialog[open]')?.textContent.includes('Local browser test listing')",
 	);
 	wait("document.querySelector('dialog img')?.naturalWidth > 0");
 	browser(["press", "Escape"]);
@@ -142,33 +142,38 @@ try {
 		"location.href='/garage/admin?edit='+new URL([...document.querySelectorAll('main article')].find(p=>p.textContent.includes('Local browser test listing')).querySelector('a').href).searchParams.get('item')",
 	);
 	wait("Boolean(document.querySelector('[name=status]'))");
-	browser(["select", "[name=status]", "reserved"]);
-	click("button[type=submit]");
-	wait("Boolean(document.querySelector('main a[href$=\"edit=new\"]'))");
+	browser(["select", "[name=status]", "unavailable"]);
+	click("dialog button[type=submit]");
+	wait("!document.querySelector('dialog') && document.querySelector('main article')");
 	open(`/garage?qa=${stamp + 4}`);
 	wait("document.querySelectorAll('main article').length === 5");
 	evaluate(
-		"(() => { if (document.querySelector('main').textContent.includes('Local browser test listing')) throw Error('Reserved item is still visible'); return 'Reserved listing hidden'; })()",
+		"(() => { if (document.querySelector('main').textContent.includes('Local browser test listing')) throw Error('Unavailable item is still visible'); return 'Unavailable listing hidden'; })()",
 	);
-	open("/garage/admin?view=requests");
-	wait("Boolean(document.querySelector('main article:has(select)'))");
+	open("/garage/admin");
+	wait(`Boolean(document.querySelector('main a[aria-label="Edit Local browser test listing"]'))`);
+	click('main a[aria-label="Edit Local browser test listing"]');
+	wait(
+		"document.querySelector('dialog[open] input[name=title]')?.value==='Local browser test listing'",
+	);
 	evaluate(
-		"(() => { const card=[...document.querySelectorAll('main article:has(select)')].find(e=>e.textContent.includes('Local browser check')); if(!card || !card.textContent.includes('Mumbai') || !card.textContent.includes('Saturday pickup works for me.') || card.querySelectorAll('li').length!==2 || !card.textContent.includes('₹900')) throw Error('Inbox request does not match the box'); return 'Request inbox passed'; })()",
+		"[...document.querySelectorAll('dialog button')].find(b=>b.textContent==='Delete listing').click()",
 	);
-	browser(["screenshot", "/tmp/garage-admin.png"]);
-	browser(["select", "main article:has(select) select", "contacted"]);
-	wait("document.querySelector('main article header span')?.textContent === 'contacted'");
+	evaluate(
+		"[...document.querySelectorAll('dialog button')].find(b=>b.textContent==='Confirm delete').click()",
+	);
+	wait("!document.querySelector('dialog') && document.querySelectorAll('main article').length===5");
 	evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent==='Sign out').click()");
 	wait("Boolean(document.querySelector('[name=password]'))");
 	evaluate(
-		"(async () => { if((await fetch('/api/garage/admin/requests')).status!==401) throw Error('Private inbox accessible after logout'); return 'Sign out passed'; })()",
+		"(async () => { if((await fetch('/api/garage/admin/products')).status!==401) throw Error('Private listings accessible after logout'); return 'Sign out passed'; })()",
 	);
 	browser(["set", "viewport", "1440", "1000"]);
 	open(`/garage?qa=${stamp + 5}`);
 	wait("document.querySelectorAll('main article').length === 5");
 	browser(["screenshot", "/tmp/garage-desktop.png"]);
 	console.log(
-		"Browser checks passed: mobile layout, product details, saved box, native dialog focus, form validation, alternate city, requests, login, photo upload, free listing, availability, private inbox, and logout.",
+		"Browser checks passed: mobile layout, product details, saved box, native dialog focus, form validation, alternate city, requests, login, photo upload, free listing, availability, deletion, and logout.",
 	);
 } catch (error) {
 	console.error(browser(["snapshot", "-i"]));

@@ -1,7 +1,9 @@
-import { readFileSync } from "node:fs";
-import { PGlite } from "@electric-sql/pglite";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import sharp from "sharp";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { localCatalog, photosDir } from "../../src/dev/garage/catalog.mjs";
 import { whatsappLink } from "../../src/features/garage/lib";
 import { verifyPassword } from "../../src/features/garage/server/auth";
 import { handleRequest } from "../../src/features/garage/server/index";
@@ -10,31 +12,28 @@ import * as production from "../../src/features/garage/server/production";
 import type { GarageEnv } from "../../src/features/garage/server/types";
 import { ALL } from "../../src/pages/api/garage/[...path]";
 
-const db = new PGlite();
-const photos = new Map<string, { data: Uint8Array; type: string }>();
+const directory = mkdtempSync(join(tmpdir(), "garage-test-"));
+const catalog = localCatalog(directory);
 const env: GarageEnv = {
-	db,
+	notifyRequest: vi.fn(),
+	...catalog,
 	clientIp: () => "test-visitor",
 	passwordHash:
 		"pbkdf2-sha256$100000$00000000000000000000000000000000$a2d56e39986e3d969527cf4166c513dda713312870b4338d5be6d16b014d9b1d",
-	photos: {
-		async put(key, data, type) {
-			photos.set(key, { data, type });
-		},
-		async exists(key) {
-			return photos.has(key);
-		},
-		async get(key) {
-			const photo = photos.get(key);
-			return photo
-				? new Response(Buffer.from(photo.data), { headers: { "Content-Type": photo.type } })
-				: null;
-		},
-	},
 };
 const origin = "https://garage.example";
 const productId = "11111111-1111-4111-8111-111111111111";
 const secondId = "22222222-2222-4222-8222-222222222222";
+const product = {
+	id: productId,
+	title: "Coffee dripper",
+	description: "Used, good condition",
+	brand: "Hario",
+	originalUrl: "https://example.com/dripper",
+	pricePaise: 120050,
+	imageKey: null,
+	status: "available",
+};
 const requestData = () => ({
 	id: crypto.randomUUID(),
 	name: "Test Visitor",
@@ -72,24 +71,15 @@ async function login() {
 	expect(response.status).toBe(200);
 	return response.headers.get("Set-Cookie")?.split(";")[0] ?? "";
 }
-beforeAll(async () => {
-	await db.exec(
-		readFileSync(
-			new URL("../../src/features/garage/migrations/0001_garage.sql", import.meta.url),
-			"utf8",
-		),
-	);
+afterAll(() => {
+	rmSync(directory, { recursive: true, force: true });
 });
-afterAll(async () => {
-	await db.close();
-});
-beforeEach(async () => {
-	await db.exec("TRUNCATE garage.requests, garage.products, garage.sessions, garage.rate_limits");
-	photos.clear();
-	await db.query(
-		"INSERT INTO garage.products (id, title, description, category, brand, original_url, price_paise, status) VALUES ($1, 'Coffee dripper', 'Used, good condition', 'Coffee', 'Hario', 'https://example.com/dripper', 120050, 'available')",
-		[productId],
-	);
+beforeEach(() => {
+	const ip = crypto.randomUUID();
+	env.clientIp = () => ip;
+	delete env.demo;
+	env.notifyRequest = vi.fn();
+	catalog.editor.writeProducts([product]);
 });
 
 it("generates and verifies the current admin password cost", async () => {
@@ -98,7 +88,7 @@ it("generates and verifies the current admin password cost", async () => {
 	expect(await verifyPassword("synthetic-garage-password", hash)).toBe(true);
 	expect(await verifyPassword("wrong", hash)).toBe(false);
 });
-describe("catalog and requests on Postgres", () => {
+describe("catalog and request delivery", () => {
 	it("runs the same handlers through Astro’s Garage API endpoint", async () => {
 		const runtime = vi.spyOn(production, "productionEnv").mockReturnValue(env);
 		vi.stubEnv("DEV", false);
@@ -115,66 +105,128 @@ describe("catalog and requests on Postgres", () => {
 				}),
 			);
 			expect(submitted.status).toBe(201);
-			const unauthenticated = await route(new Request(`${origin}/api/garage/admin/requests`));
+			const unauthenticated = await route(new Request(`${origin}/api/garage/admin/products`));
 			expect(unauthenticated.status).toBe(401);
 		} finally {
 			vi.unstubAllEnvs();
 			runtime.mockRestore();
 		}
 	});
-	it("can reapply the initial migration without losing listings", async () => {
-		await db.exec(
-			readFileSync(
-				new URL("../../src/features/garage/migrations/0001_garage.sql", import.meta.url),
-				"utf8",
-			),
-		);
-		expect((await db.query("SELECT id FROM garage.products")).rows).toHaveLength(1);
+	it("uses the same delivery key for retries and skips invalid submissions", async () => {
+		const fetchEmail = vi.fn().mockResolvedValue(new Response("{}"));
+		vi.stubGlobal("fetch", fetchEmail);
+		vi.stubEnv("VERCEL_ENV", "production");
+		vi.stubEnv("RESEND_API_KEY", "test");
+		vi.stubEnv("GARAGE_NOTIFY_EMAIL", "owner@example.com");
+		env.notifyRequest = production.productionEnv().notifyRequest;
+		try {
+			const input = { ...requestData(), notes: "Pickup tomorrow", whatsapp: "9876543210" };
+			const path = "/api/garage/requests";
+			expect((await call(path, "POST", { ...input, productIds: [secondId] })).status).toBe(409);
+			expect((await call(path, "POST", input)).status).toBe(201);
+			expect((await call(path, "POST", input)).status).toBe(201);
+			expect(fetchEmail).toHaveBeenCalledTimes(2);
+			expect(fetchEmail.mock.calls[1][1].headers).toEqual(fetchEmail.mock.calls[0][1].headers);
+			const [url, options] = fetchEmail.mock.calls[0];
+			expect(url).toBe("https://api.resend.com/emails");
+			expect(options.headers["Idempotency-Key"]).toBe(`garage-request/${input.id}`);
+			const email = JSON.parse(options.body);
+			expect(email.to).toEqual(["owner@example.com"]);
+			expect(email.reply_to).toBe(input.email);
+			for (const detail of [
+				input.name,
+				"Bangalore",
+				"Coffee dripper",
+				"₹1,200.50",
+				"https://wa.me/919876543210",
+				input.notes,
+			])
+				expect(email.text).toContain(detail);
+		} finally {
+			delete env.notifyRequest;
+			vi.unstubAllGlobals();
+			vi.unstubAllEnvs();
+		}
+	});
+	it("reports a delivery failure and allows retrying the same box", async () => {
+		const send = vi
+			.fn()
+			.mockRejectedValueOnce(new Error("Delivery failed"))
+			.mockResolvedValueOnce(undefined);
+		env.notifyRequest = send;
+		const input = requestData();
+		const log = vi.spyOn(console, "error").mockImplementation(() => {});
+		try {
+			expect((await call("/api/garage/requests", "POST", input)).status).toBe(503);
+			expect((await call("/api/garage/requests", "POST", input)).status).toBe(201);
+			expect(send.mock.calls[0][0].id).toBe(send.mock.calls[1][0].id);
+		} finally {
+			log.mockRestore();
+		}
+	});
+	it("validates local submissions without sending any email", async () => {
+		env.demo = true;
+		const input = requestData();
+		const response = await call("/api/garage/requests", "POST", input);
+		expect(await response.json()).toEqual({ id: input.id, demo: true });
+		expect(env.notifyRequest).not.toHaveBeenCalled();
+	});
+	it("does not silently accept requests without a mailer", async () => {
+		delete env.notifyRequest;
+		expect((await call("/api/garage/requests", "POST", requestData())).status).toBe(503);
+	});
+	it("serves the deployed JSON catalog with local photos and no database", async () => {
+		const runtime = production.productionEnv();
+		const response = await handleRequest(new Request(`${origin}/api/garage/products`), runtime);
+		expect(response.status).toBe(200);
+		const { products } = await response.json();
+		for (const item of products) {
+			expect(item.status).toBe("available");
+			if (item.imageKey)
+				expect(readFileSync(join(photosDir, item.imageKey)).length).toBeGreaterThan(0);
+		}
+	});
+	it("keeps deployed listings read-only, including uploads", async () => {
+		const cookie = await login();
+		const deployed = { ...env, editor: undefined };
+		for (const [method, path] of [
+			["POST", "products"],
+			["PUT", `products/${productId}`],
+			["DELETE", `products/${productId}`],
+			["POST", "photos"],
+		]) {
+			const response = await handleRequest(
+				new Request(`${origin}/api/garage/admin/${path}`, {
+					method,
+					headers: { Origin: origin, Cookie: cookie },
+				}),
+				deployed,
+			);
+			expect(response.status).toBe(403);
+		}
+		expect(catalog.readProducts()).toEqual([product]);
 	});
 	it("only shows available listings and supports free products", async () => {
-		await db.query(
-			"INSERT INTO garage.products (id,title,description,category,brand,original_url,price_paise,status) VALUES ($1,'Desk','A desk','Furniture','IKEA','https://example.com',0,'draft')",
-			[secondId],
-		);
-		expect((await (await call("/api/garage/products")).json()).products).toHaveLength(1);
-		await db.query("UPDATE garage.products SET price_paise=0 WHERE id=$1", [productId]);
-		expect((await call("/api/garage/requests", "POST", requestData())).status).toBe(201);
-		const saved = await db.query<{ items: { pricePaise: number }[] }>(
-			"SELECT items FROM garage.requests",
-		);
-		expect(saved.rows[0].items[0].pricePaise).toBe(0);
-	});
-	it("stores current prices and Bangalore atomically; retries do not duplicate a request", async () => {
-		const input = { ...requestData(), pricePaise: 1, city: "Spoofed city" };
-		expect((await call("/api/garage/requests", "POST", input)).status).toBe(201);
-		await db.query("UPDATE garage.products SET price_paise=400000,status='gone' WHERE id=$1", [
-			productId,
+		catalog.editor.writeProducts([
+			{ ...product, pricePaise: 0 },
+			{ ...product, id: secondId, status: "unavailable" },
 		]);
-		expect((await call("/api/garage/requests", "POST", input)).status).toBe(201);
-		const saved = await db.query<{ city: string; items: { pricePaise: number }[] }>(
-			"SELECT city,items FROM garage.requests",
+		expect((await (await call("/api/garage/products")).json()).products).toHaveLength(1);
+		expect((await call("/api/garage/requests", "POST", requestData())).status).toBe(201);
+		expect(env.notifyRequest).toHaveBeenCalledWith(
+			expect.objectContaining({ items: [{ id: productId, title: product.title, pricePaise: 0 }] }),
 		);
-		expect(saved.rows).toHaveLength(1);
-		expect(saved.rows[0].city).toBe("Bangalore");
-		expect(saved.rows[0].items[0].pricePaise).toBe(120050);
 	});
-	it("rejects a retry that changes an existing request", async () => {
-		const input = requestData();
+	it("uses the catalog price and normalized request details", async () => {
+		const input = { ...requestData(), pricePaise: 1, city: "Spoof", notes: " Pickup\ntomorrow " };
 		expect((await call("/api/garage/requests", "POST", input)).status).toBe(201);
-		expect(
-			(await call("/api/garage/requests", "POST", { ...input, email: "changed@example.org" }))
-				.status,
-		).toBe(409);
-	});
-	it("saves optional multiline notes for the inbox and checks them on retry", async () => {
-		const notes = "I can collect on Saturday.\nDoes it include filters?";
-		const input = { ...requestData(), notes };
-		expect((await call("/api/garage/requests", "POST", input)).status).toBe(201);
-		const cookie = await login();
-		const inbox = await (await call("/api/garage/admin/requests", "GET", undefined, cookie)).json();
-		expect(inbox.requests[0].notes).toBe(notes);
-		expect((await call("/api/garage/requests", "POST", input)).status).toBe(201);
-		expect((await call("/api/garage/requests", "POST", { ...input, notes: "" })).status).toBe(409);
+		expect(env.notifyRequest).toHaveBeenCalledWith(
+			expect.objectContaining({
+				city: "Bangalore",
+				notes: "Pickup\ntomorrow",
+				items: [{ id: productId, title: product.title, pricePaise: 120050 }],
+			}),
+		);
 	});
 	it("rejects the whole box if any item is unavailable", async () => {
 		expect(
@@ -185,7 +237,7 @@ describe("catalog and requests on Postgres", () => {
 				})
 			).status,
 		).toBe(409);
-		expect((await db.query("SELECT id FROM garage.requests")).rows).toHaveLength(0);
+		expect(env.notifyRequest).not.toHaveBeenCalled();
 	});
 	it("requires a contact method, city outside Bangalore, and unique items", async () => {
 		for (const patch of [
@@ -212,15 +264,14 @@ describe("catalog and requests on Postgres", () => {
 				})
 			).status,
 		).toBe(201);
-		expect(
-			(await db.query<{ city: string }>("SELECT city FROM garage.requests")).rows[0].city,
-		).toBe("Mumbai");
+		expect(env.notifyRequest).toHaveBeenCalledWith(expect.objectContaining({ city: "Mumbai" }));
 	});
-	it("accepts a local WhatsApp number as the only contact and links it in the inbox", async () => {
+	it("accepts a local WhatsApp number as the only contact and formats it for email", async () => {
 		const body = { ...requestData(), email: "", whatsapp: "98765 43210" };
 		expect((await call("/api/garage/requests", "POST", body)).status).toBe(201);
-		const saved = await db.query<{ whatsapp: string }>("SELECT whatsapp FROM garage.requests");
-		expect(whatsappLink(saved.rows[0].whatsapp)).toBe("https://wa.me/919876543210");
+		expect(env.notifyRequest).toHaveBeenCalledWith(
+			expect.objectContaining({ whatsapp: "9876543210" }),
+		);
 		expect(whatsappLink("+919876543210")).toBe("https://wa.me/919876543210");
 		expect(whatsappLink("+6591234567")).toBe("https://wa.me/6591234567");
 	});
@@ -229,7 +280,6 @@ describe("catalog and requests on Postgres", () => {
 			expect((await call("/api/garage/requests", "POST", requestData())).status).toBe(201);
 		expect((await call("/api/garage/requests", "POST", requestData())).status).toBe(429);
 		expect((await call("/api/garage/requests")).status).toBe(404);
-		expect((await call("/api/garage/admin/requests")).status).toBe(401);
 	});
 });
 describe("owner access and listings", () => {
@@ -256,11 +306,7 @@ describe("owner access and listings", () => {
 				})
 			).status,
 		).toBe(403);
-		for (const path of [
-			"/api/garage/admin/products",
-			"/api/garage/admin/requests",
-			"/api/garage/admin/photos",
-		])
+		for (const path of ["/api/garage/admin/products", "/api/garage/admin/photos"])
 			expect((await call(path, "POST", {})).status).toBe(401);
 	});
 	it("uses secure sessions and revokes expired, rotated, and signed-out sessions", async () => {
@@ -280,8 +326,10 @@ describe("owner access and listings", () => {
 				)
 			).status,
 		).toBe(401);
-		await db.query("UPDATE garage.sessions SET expires_at=0");
+		vi.useFakeTimers();
+		vi.advanceTimersByTime(43200001);
 		expect((await call("/api/garage/admin/products", "GET", undefined, cookie)).status).toBe(401);
+		vi.useRealTimers();
 		const fresh = await login();
 		await call("/api/garage/logout", "POST", undefined, fresh);
 		expect((await call("/api/garage/admin/products", "GET", undefined, fresh)).status).toBe(401);
@@ -304,12 +352,28 @@ describe("owner access and listings", () => {
 			).status,
 		).toBe(503);
 	});
-	it("creates and edits listings, normalizes category casing, and hides unavailable categories", async () => {
+	it("deletes only as an authenticated admin and rejects future requests for the item", async () => {
+		const path = `/api/garage/admin/products/${productId}`;
+		const cookie = await login();
+		expect((await call(path, "DELETE")).status).toBe(401);
+		expect(
+			(await call(path, "DELETE", undefined, cookie, { Origin: "https://other.example" })).status,
+		).toBe(403);
+		expect((await call("/api/garage/requests", "POST", requestData())).status).toBe(201);
+		expect((await call(path, "DELETE", undefined, cookie)).status).toBe(200);
+		expect((await call(path, "DELETE", undefined, cookie)).status).toBe(404);
+		expect(
+			(await (await call("/api/garage/admin/products", "GET", undefined, cookie)).json()).products,
+		).toHaveLength(0);
+		expect((await (await call("/api/garage/products")).json()).products).toHaveLength(0);
+		expect((await call("/api/garage/requests", "POST", requestData())).status).toBe(409);
+		expect(env.notifyRequest).toHaveBeenCalledOnce();
+	});
+	it("creates, hides and republishes listings", async () => {
 		const cookie = await login();
 		const input = {
 			title: "Another dripper",
 			description: "Unused",
-			category: "coffee",
 			brand: "Hario",
 			originalUrl: "https://example.com/new",
 			pricePaise: 0,
@@ -320,67 +384,33 @@ describe("owner access and listings", () => {
 		expect(created.status).toBe(201);
 		const { id } = await created.json();
 		const catalog = await (await call("/api/garage/products")).json();
-		expect(catalog.products.every((p: { category: string }) => p.category === "Coffee")).toBe(true);
+		expect(catalog.products).toContainEqual(expect.objectContaining({ id, title: input.title }));
+		expect(catalog.products[0]).not.toHaveProperty("category");
 		expect(
 			(
 				await call(
 					`/api/garage/admin/products/${id}`,
 					"PUT",
-					{ ...input, status: "reserved" },
+					{ ...input, status: "unavailable" },
 					cookie,
 				)
 			).status,
 		).toBe(200);
-		await db.query("UPDATE garage.products SET status='gone' WHERE id=$1", [productId]);
-		expect((await (await call("/api/garage/products")).json()).products).toHaveLength(0);
+		expect(localCatalog(directory).readProducts()[0]).toMatchObject({ id, status: "unavailable" });
+		expect((await (await call("/api/garage/products")).json()).products).toHaveLength(1);
+		expect((await call(`/api/garage/admin/products/${id}`, "PUT", input, cookie)).status).toBe(200);
+		expect((await (await call("/api/garage/products")).json()).products).toHaveLength(2);
 		for (const patch of [
 			{ originalUrl: "javascript:alert(1)" },
 			{ pricePaise: -1 },
 			{ pricePaise: 1.5 },
 			{ imageKey: "https://example.com/image.svg" },
 			{ status: "public" },
+			{ status: "reserved" },
 		])
 			expect(
 				(await call("/api/garage/admin/products", "POST", { ...input, ...patch }, cookie)).status,
 			).toBe(400);
-	});
-	it("limits customer records to a page and reports the total new count separately", async () => {
-		const cookie = await login();
-		await db.query(
-			"INSERT INTO garage.requests (id,name,email,whatsapp,city,items) SELECT i::text,'Test','test@example.org','','City','[]'::jsonb FROM generate_series(1,26) AS i",
-		);
-		const listings = await (
-			await call("/api/garage/admin/products", "GET", undefined, cookie)
-		).json();
-		expect(listings.newCount).toBe(26);
-		const inbox = await (await call("/api/garage/admin/requests", "GET", undefined, cookie)).json();
-		expect(inbox.requests).toHaveLength(25);
-		expect(inbox.hasMore).toBe(true);
-		const next = await (
-			await call("/api/garage/admin/requests?page=2", "GET", undefined, cookie)
-		).json();
-		expect(next.requests).toHaveLength(1);
-		expect(next.hasMore).toBe(false);
-	});
-	it("shows requests privately and updates progress", async () => {
-		const input = requestData();
-		await call("/api/garage/requests", "POST", input);
-		const cookie = await login();
-		const inbox = await (await call("/api/garage/admin/requests", "GET", undefined, cookie)).json();
-		expect(inbox.requests[0].email).toBe(input.email);
-		expect(
-			(
-				await call(
-					`/api/garage/admin/requests/${input.id}`,
-					"PATCH",
-					{ status: "contacted" },
-					cookie,
-				)
-			).status,
-		).toBe(200);
-		expect(
-			(await db.query<{ status: string }>("SELECT status FROM garage.requests")).rows[0].status,
-		).toBe("contacted");
 	});
 	it("accepts raster uploads while rejecting SVGs and uploads over Vercel’s safe limit", async () => {
 		const cookie = await login();

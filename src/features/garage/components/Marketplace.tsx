@@ -9,21 +9,21 @@ import {
 	Arrow,
 	BoxIcon,
 	buttonClasses,
+	cardActionClasses,
 	checkboxClasses,
 	ErrorMessage,
 	emptyClasses,
 	errorClasses,
 	fieldClasses,
+	gridClasses,
 	labelClasses,
 	linkClasses,
 	Modal,
 	Photo,
+	ProductCard,
 	photoClasses,
 	textButtonClasses,
 } from "./ui";
-
-const gridClasses =
-	"mx-auto grid grid-cols-2 gap-x-3.5 gap-y-8 min-[601px]:gap-x-6 min-[601px]:gap-y-10 min-[901px]:w-4/5 min-[901px]:grid-cols-3 min-[901px]:gap-x-5.5 min-[901px]:gap-y-12";
 
 export default function Marketplace() {
 	const [products, setProducts] = useState<Product[]>([]);
@@ -142,45 +142,31 @@ export default function Marketplace() {
 						{products.map((p, index) => {
 							const added = box.some((v) => v.id === p.id);
 							return (
-								<article className="min-w-0" key={p.id}>
-									<div className="group relative rounded-lg hover:outline hover:outline-secondary hover:outline-offset-3">
-										<QueryLink
-											navigate={navigate}
-											href={href({ item: p.id, box: null })}
-											className="block rounded-lg"
-											aria-label={`View ${p.title}`}
+								<ProductCard
+									key={p.id}
+									product={p}
+									navigate={navigate}
+									href={href({ item: p.id, box: null })}
+									eager={index < 3}
+								>
+									<button
+										type="button"
+										className={cardActionClasses}
+										aria-label={added ? `Remove ${p.title} from box` : `Add ${p.title} to box`}
+										onClick={() => (added ? remove(p.id) : add(p))}
+									>
+										<svg
+											aria-hidden="true"
+											className="size-9 rounded-lg bg-beige p-2 shadow-sm"
+											viewBox="0 0 20 20"
+											stroke="currentColor"
+											strokeWidth="1.75"
 										>
-											<Photo product={p} eager={index < 3} />
-										</QueryLink>
-										<button
-											type="button"
-											className="absolute right-2 bottom-2 grid size-11 place-items-center rounded-lg opacity-0 group-hover:opacity-100 group-has-[:focus-visible]:opacity-100 max-[601px]:opacity-100 [@media(hover:none)]:opacity-100"
-											aria-label={added ? `Remove ${p.title} from box` : `Add ${p.title} to box`}
-											onClick={() => (added ? remove(p.id) : add(p))}
-										>
-											<svg
-												aria-hidden="true"
-												className="size-9 rounded-lg bg-beige p-2 shadow-sm"
-												viewBox="0 0 20 20"
-												stroke="currentColor"
-												strokeWidth="1.75"
-											>
-												<path d="M3 10h14" />
-												{!added && <path d="M10 3v14" />}
-											</svg>
-										</button>
-									</div>
-									<div className="mt-4 flex items-baseline justify-between gap-3 text-17 leading-[1.4] max-[601px]:mt-3 max-[601px]:gap-2 max-[601px]:text-15">
-										<h2 className="wrap-anywhere font-medium hover:underline hover:underline-offset-3">
-											<QueryLink navigate={navigate} href={href({ item: p.id, box: null })}>
-												{p.title}
-											</QueryLink>
-										</h2>
-										<span className="font-normal whitespace-nowrap text-secondary tabular-nums">
-											{money(p.pricePaise)}
-										</span>
-									</div>
-								</article>
+											<path d="M3 10h14" />
+											{!added && <path d="M10 3v14" />}
+										</svg>
+									</button>
+								</ProductCard>
 							);
 						})}
 					</div>
@@ -287,7 +273,7 @@ function RequestBox({
 	const [bangalore, setBangalore] = useState(true);
 	const [sending, setSending] = useState(false);
 	const [error, setError] = useState("");
-	const [sent, setSent] = useState("");
+	const [sent, setSent] = useState<{ id: string; demo?: boolean }>();
 	const requestId = useRef(crypto.randomUUID());
 	const total = products.reduce((sum, p) => sum + p.pricePaise, 0);
 	const unavailable = box.filter((item) => !products.some((p) => p.id === item.id));
@@ -306,7 +292,7 @@ function RequestBox({
 		setSending(true);
 		setError("");
 		try {
-			const result = await api<{ id: string }>("/api/garage/requests", {
+			const result = await api<{ id: string; demo?: boolean }>("/api/garage/requests", {
 				method: "POST",
 				body: JSON.stringify({
 					id: requestId.current,
@@ -320,14 +306,24 @@ function RequestBox({
 					productIds: products.map((p) => p.id),
 				}),
 			});
-			setSent(result.id);
-			clear();
+			setSent(result);
+			if (!result.demo) clear();
 		} catch (e) {
 			setError(e instanceof Error ? e.message : "Could not send your request. Try again.");
 		} finally {
 			setSending(false);
 		}
 	}
+	if (sent?.demo)
+		return (
+			<div role="status" className={emptyClasses}>
+				<h3>Request preview</h3>
+				<p>Form validated locally. No email was sent.</p>
+				<button type="button" className={buttonClasses} onClick={close}>
+					Back to the garage <Arrow />
+				</button>
+			</div>
+		);
 	if (sent)
 		return (
 			<div
@@ -346,7 +342,9 @@ function RequestBox({
 					I’ll confirm what’s available and work out the handover with you using the details you
 					shared.
 				</p>
-				<p className="text-13 leading-[1.6] text-secondary">Your reference: {sent.slice(0, 8)}</p>
+				<p className="text-13 leading-[1.6] text-secondary">
+					Your reference: {sent.id.slice(0, 8)}
+				</p>
 				<button type="button" className={buttonClasses} onClick={close}>
 					Back to the garage <Arrow />
 				</button>

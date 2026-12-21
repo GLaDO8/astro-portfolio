@@ -1,0 +1,25 @@
+---
+import WidgetPageHeader from "@/components/WidgetPageHeader.astro";
+import { GarageBox } from "@/components/widgets/GarageWidget";
+import { garageClasses } from "@/features/garage/components/ui";
+import Page from "@/layouts/Page.astro";
+import Admin from "../garage/Admin";
+---
+
+<Page
+    title="Garage admin — Shreyas"
+    description="Manage Garage listings."
+    seo={{ noindex: true }}
+    bodyClass="has-[dialog[open]]:overflow-hidden"
+>
+    <div class={garageClasses}>
+        <WidgetPageHeader title="Garage admin">
+            <a href="/garage" aria-label="View garage" class="block size-51 motion-safe:transition-transform motion-safe:hover:-translate-y-1">
+                <GarageBox />
+            </a>
+        </WidgetPageHeader>
+        <Admin client:only="react">
+            <p slot="fallback" class="mt-8 text-center text-secondary">Opening admin…</p>
+        </Admin>
+    </div>
+</Page>

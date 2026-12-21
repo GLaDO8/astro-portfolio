@@ -1,6 +1,8 @@
 import { cn } from "cn";
 import type { ReactNode } from "react";
 import { useEffect, useId, useRef } from "react";
+import { money } from "../lib";
+import { QueryLink } from "../navigation";
 import type { Product } from "../types";
 
 export const garageClasses = cn(
@@ -68,6 +70,9 @@ export function ErrorMessage({ message }: { message: string }) {
 		</p>
 	) : null;
 }
+export function photoUrl(key: string) {
+	return import.meta.env.DEV ? `/api/garage/images/${key}` : `/garage/photos/${key}`;
+}
 export function Photo({
 	product,
 	className,
@@ -84,7 +89,7 @@ export function Photo({
 			{product.imageKey ? (
 				<img
 					className="size-full object-cover"
-					src={`/api/garage/images/${product.imageKey}`}
+					src={photoUrl(product.imageKey)}
 					alt={product.title}
 					width={800}
 					height={800}
@@ -97,6 +102,73 @@ export function Photo({
 				</div>
 			)}
 		</div>
+	);
+}
+export const gridClasses =
+	"mx-auto grid grid-cols-2 gap-x-3.5 gap-y-8 min-[601px]:gap-x-6 min-[601px]:gap-y-10 min-[901px]:w-4/5 min-[901px]:grid-cols-3 min-[901px]:gap-x-5.5 min-[901px]:gap-y-12";
+
+export const cardActionClasses =
+	"absolute right-2 bottom-2 grid size-11 place-items-center rounded-lg opacity-0 group-hover:opacity-100 group-has-[:focus-visible]:opacity-100 max-[601px]:opacity-100 [@media(hover:none)]:opacity-100";
+export function ProductCard({
+	product,
+	navigate,
+	href,
+	eager,
+	edit = false,
+	children,
+}: {
+	product: Product;
+	navigate: (href: string) => void;
+	href: string;
+	eager: boolean;
+	edit?: boolean;
+	children?: ReactNode;
+}) {
+	return (
+		<article className="min-w-0">
+			<div className="group relative rounded-lg hover:outline hover:outline-secondary hover:outline-offset-3">
+				<QueryLink
+					navigate={navigate}
+					href={href}
+					aria-haspopup="dialog"
+					className="block rounded-lg"
+					aria-label={`${edit ? "Edit" : "View"} ${product.title}`}
+				>
+					<Photo product={product} eager={eager} />
+					{product.status === "unavailable" && (
+						<span className="absolute top-3 left-3 rounded-sm bg-beige px-2 py-1 text-xs shadow-sm">
+							Not available
+						</span>
+					)}
+					{edit && (
+						<span className={cardActionClasses} aria-hidden="true">
+							<svg
+								aria-hidden="true"
+								className="size-9 rounded-lg bg-beige p-2 shadow-sm"
+								viewBox="0 0 24 24"
+								stroke="currentColor"
+								strokeWidth="1.6"
+								strokeLinejoin="round"
+								fill="none"
+							>
+								<path d="M15 5l4 4M3 21l5-1L21 7a2.83 2.83 0 0 0-4-4L4 16z" />
+							</svg>
+						</span>
+					)}
+				</QueryLink>
+				{children}
+			</div>
+			<div className="mt-4 flex items-baseline justify-between gap-3 text-17 leading-[1.4] max-[601px]:mt-3 max-[601px]:gap-2 max-[601px]:text-15">
+				<h2 className="wrap-anywhere font-medium hover:underline hover:underline-offset-3">
+					<QueryLink navigate={navigate} href={href} aria-haspopup="dialog">
+						{product.title}
+					</QueryLink>
+				</h2>
+				<span className="font-normal whitespace-nowrap text-secondary tabular-nums">
+					{money(product.pricePaise)}
+				</span>
+			</div>
+		</article>
 	);
 }
 export function Modal({

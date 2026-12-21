@@ -1,17 +1,13 @@
-export interface Database {
-	query<T = Record<string, unknown>>(
-		sql: string,
-		params?: unknown[],
-	): Promise<{ rows: T[]; rowCount?: number | null }>;
-}
-export interface PhotoStore {
-	put(key: string, data: Uint8Array, contentType: string): Promise<void>;
-	exists(key: string): Promise<boolean>;
-	get(key: string): Promise<Response | null>;
-}
+import type { GarageRequest, Product } from "../types";
 export interface GarageEnv {
-	db: Database;
-	photos: PhotoStore;
+	readProducts: () => unknown;
+	editor?: {
+		writeProducts(products: Product[]): void;
+		putPhoto(key: string, bytes: Uint8Array): Promise<void>;
+		hasPhoto(key: string): boolean;
+		getPhoto(key: string): Promise<Response | null>;
+	};
+	notifyRequest?: (request: GarageRequest) => Promise<void>;
 	passwordHash?: string;
 	demo?: boolean;
 	clientIp: (request: Request) => string;

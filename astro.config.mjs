@@ -5,7 +5,6 @@ import sitemap from "@astrojs/sitemap";
 import vercel from "@astrojs/vercel";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, fontProviders } from "astro/config";
-import { garageDevIntegration } from "./src/dev/garage/integration.mjs";
 import { healthDataPlugin, healthDevIntegration } from "./src/dev/health/healthDevIntegration.mjs";
 import { isLocalRequest } from "./src/dev/local-request.mjs";
 
@@ -106,14 +105,17 @@ export default defineConfig({
 	integrations: [
 		react(),
 		markdoc(),
-		sitemap({ filter: (page) => !/\/garage\/admin\/?$/.test(page) }),
+		sitemap(),
 		healthDevIntegration(),
-		garageDevIntegration(),
 		{
-			name: "snap-locations-dev",
+			name: "local-editors",
 			hooks: {
 				"astro:config:setup": ({ command, injectRoute }) => {
 					if (command === "dev") {
+						injectRoute({
+							pattern: "/garage/admin",
+							entrypoint: new URL("./src/dev/pages/garage-admin.astro", import.meta.url),
+						});
 						injectRoute({
 							pattern: "/dev/snap-locations",
 							entrypoint: new URL("./src/dev/pages/snap-locations.astro", import.meta.url),

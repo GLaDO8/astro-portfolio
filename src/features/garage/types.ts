@@ -1,9 +1,8 @@
-export type ProductStatus = "draft" | "available" | "reserved" | "gone";
+export type ProductStatus = "available" | "unavailable";
 export interface Product {
 	id: string;
 	title: string;
 	description: string;
-	category: string;
 	brand: string;
 	originalUrl: string;
 	pricePaise: number;
@@ -22,6 +21,4 @@ export interface GarageRequest {
 	city: string;
 	notes: string;
 	items: { id: string; title: string; pricePaise: number }[];
-	status: "new" | "contacted" | "closed";
-	createdAt: string;
 }
