@@ -143,38 +143,24 @@ export default function Marketplace() {
 							const added = box.some((v) => v.id === p.id);
 							return (
 								<article className="min-w-0" key={p.id}>
-									<QueryLink
-										navigate={navigate}
-										href={href({ item: p.id, box: null })}
-										className="group relative block rounded-lg hover:outline hover:outline-secondary hover:outline-offset-3"
-										aria-label={`View ${p.title}`}
-									>
-										<Photo product={p} eager={index < 3} />
-										<span className="absolute right-3 bottom-3 rounded-full bg-beige p-2 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 max-[601px]:hidden">
-											<Arrow />
-										</span>
-									</QueryLink>
-									<div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5 max-[601px]:mt-3 max-[601px]:gap-x-2">
-										<h2 className="wrap-anywhere text-17 font-medium leading-[1.4] max-[601px]:text-15 hover:underline hover:underline-offset-3">
-											<QueryLink navigate={navigate} href={href({ item: p.id, box: null })}>
-												{p.title}
-											</QueryLink>
-										</h2>
-										<span className="text-sm/normal font-medium whitespace-nowrap tabular-nums">
-											{money(p.pricePaise)}
-										</span>
+									<div className="group relative rounded-lg hover:outline hover:outline-secondary hover:outline-offset-3">
+										<QueryLink
+											navigate={navigate}
+											href={href({ item: p.id, box: null })}
+											className="block rounded-lg"
+											aria-label={`View ${p.title}`}
+										>
+											<Photo product={p} eager={index < 3} />
+										</QueryLink>
 										<button
 											type="button"
-											className={cn(
-												"col-start-2 row-span-2 row-start-1 grid size-11 place-items-center self-center",
-												added && "text-secondary",
-											)}
+											className="absolute right-2 bottom-2 grid size-11 place-items-center rounded-lg opacity-0 group-hover:opacity-100 group-has-[:focus-visible]:opacity-100 max-[601px]:opacity-100 [@media(hover:none)]:opacity-100"
 											aria-label={added ? `Remove ${p.title} from box` : `Add ${p.title} to box`}
 											onClick={() => (added ? remove(p.id) : add(p))}
 										>
 											<svg
 												aria-hidden="true"
-												className="size-5"
+												className="size-9 rounded-lg bg-beige p-2 shadow-sm"
 												viewBox="0 0 20 20"
 												stroke="currentColor"
 												strokeWidth="1.75"
@@ -183,6 +169,16 @@ export default function Marketplace() {
 												{!added && <path d="M10 3v14" />}
 											</svg>
 										</button>
+									</div>
+									<div className="mt-4 flex items-baseline justify-between gap-3 text-17 leading-[1.4] max-[601px]:mt-3 max-[601px]:gap-2 max-[601px]:text-15">
+										<h2 className="wrap-anywhere font-medium hover:underline hover:underline-offset-3">
+											<QueryLink navigate={navigate} href={href({ item: p.id, box: null })}>
+												{p.title}
+											</QueryLink>
+										</h2>
+										<span className="font-normal whitespace-nowrap text-secondary tabular-nums">
+											{money(p.pricePaise)}
+										</span>
 									</div>
 								</article>
 							);
