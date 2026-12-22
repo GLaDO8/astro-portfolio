@@ -16,16 +16,19 @@ test("lottie tags render through the MDOC Lottie component", () => {
 	const [lottie] = tree.children;
 
 	assert.equal(lottie.name.path, lottieComponentPath);
-	assert.deepEqual(lottie.attributes, {
-		src: "/lottie/labelling.json",
-		label: "Image-first flow",
-		width: "wide",
-		align: "center",
-		aspectRatio: "video",
-		loop: true,
-		autoplay: true,
-		controls: true,
-	});
+	assert.deepEqual(
+		{ ...lottie.attributes },
+		{
+			src: "/lottie/labelling.json",
+			label: "Image-first flow",
+			width: "wide",
+			align: "center",
+			aspectRatio: "video",
+			loop: true,
+			autoplay: true,
+			controls: true,
+		},
+	);
 });
 
 test("lottie tags can hide controls while looping automatically", () => {
@@ -38,16 +41,19 @@ test("lottie tags can hide controls while looping automatically", () => {
 	const [lottie] = tree.children;
 
 	assert.equal(lottie.name.path, lottieComponentPath);
-	assert.deepEqual(lottie.attributes, {
-		src: "/lottie/labelling.json",
-		label: "Image-first flow",
-		width: "wide",
-		align: "center",
-		aspectRatio: "video",
-		loop: true,
-		autoplay: true,
-		controls: false,
-	});
+	assert.deepEqual(
+		{ ...lottie.attributes },
+		{
+			src: "/lottie/labelling.json",
+			label: "Image-first flow",
+			width: "wide",
+			align: "center",
+			aspectRatio: "video",
+			loop: true,
+			autoplay: true,
+			controls: false,
+		},
+	);
 });
 
 test("Lottie component loads JSON by path and cleans up animation instances", () => {

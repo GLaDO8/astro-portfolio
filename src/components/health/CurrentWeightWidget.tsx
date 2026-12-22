@@ -18,7 +18,7 @@ const ARC_RADIUS = 150;
 const ARC_START = -Math.PI / 4;
 const ARC_END = Math.PI / 4;
 const arcPath =
-	arc()
+	arc<void>()
 		.innerRadius(143)
 		.outerRadius(157)
 		.startAngle(ARC_START)

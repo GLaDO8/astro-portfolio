@@ -1,12 +1,12 @@
 {
 	"extends": "astro/tsconfigs/strict",
+	"exclude": ["dist", "workers/health-ingest"],
 	"compilerOptions": {
 		"jsx": "react-jsx",
 		"jsxImportSource": "react",
 		"types": ["node"],
-		"baseUrl": ".",
 		"paths": {
-			"@/*": ["src/*"]
+			"@/*": ["./src/*"]
 		}
 	}
 }

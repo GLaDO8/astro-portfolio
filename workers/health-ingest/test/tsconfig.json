@@ -4,7 +4,7 @@
 		"lib": ["ESNext"],
 		"skipLibCheck": true,
 		"target": "ES2022",
-		"types": ["@cloudflare/vitest-pool-workers/types"]
+		"types": ["@cloudflare/vitest-plugin/types"]
 	},
 	"include": ["./**/*.ts", "../worker-configuration.d.ts"]
 }

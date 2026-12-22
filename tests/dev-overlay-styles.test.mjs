@@ -52,7 +52,6 @@ test("copies dev overlay runtime styles into Astro's incoming document", () => {
 	const preserver = createDevOverlayStylePreserver();
 	const currentDocument = new FakeDocument([
 		["feedback-tool-styles-page-toolbar-css-styles", ".agentation{display:block}"],
-		["mesurer-styles", ".fixed{position:fixed}"],
 		["site-style", ".site{}"],
 	]);
 	const incomingDocument = new FakeDocument();
@@ -62,14 +61,10 @@ test("copies dev overlay runtime styles into Astro's incoming document", () => {
 		targetDocument: incomingDocument,
 	});
 
-	assert.equal(restoredCount, 2);
+	assert.equal(restoredCount, 1);
 	assert.equal(
 		incomingDocument.getElementById("feedback-tool-styles-page-toolbar-css-styles").textContent,
 		".agentation{display:block}",
-	);
-	assert.equal(
-		incomingDocument.getElementById("mesurer-styles").textContent,
-		".fixed{position:fixed}",
 	);
 	assert.equal(incomingDocument.getElementById("site-style"), null);
 });

@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import AgentationToolbar from "@/dev/AgentationToolbar";
-import DevMeasurer from "@/dev/DevMeasurer";
 import { devOverlayStylePreserver } from "@/dev/devOverlayStyles.js";
 import SidequestsPositioner from "@/dev/SidequestsPositioner";
 
@@ -55,7 +54,6 @@ export default function DevToolbars() {
 
 	return (
 		<>
-			<DevMeasurer key={`measurer:${routeKey}`} />
 			<AgentationToolbar key={`agentation:${routeKey}`} />
 			<SidequestsPositioner key={`sidequests-positioner:${routeKey}`} />
 		</>

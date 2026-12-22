@@ -1,6 +1,3 @@
-const DEV_OVERLAY_STYLE_IDS = new Set(["agentation-color-tokens", "mesurer-styles"]);
-const DEV_OVERLAY_STYLE_PREFIXES = ["feedback-tool-styles-"];
-
 const isDevOverlayStyle = (node) => {
 	const id = node?.id;
 
@@ -8,10 +5,7 @@ const isDevOverlayStyle = (node) => {
 		return false;
 	}
 
-	return (
-		DEV_OVERLAY_STYLE_IDS.has(id) ||
-		DEV_OVERLAY_STYLE_PREFIXES.some((prefix) => id.startsWith(prefix))
-	);
+	return id === "agentation-color-tokens" || id.startsWith("feedback-tool-styles-");
 };
 
 const getDocument = () => (typeof document === "undefined" ? undefined : document);
