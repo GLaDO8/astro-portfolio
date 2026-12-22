@@ -77,19 +77,30 @@ function BoxGlow() {
 
 // Project a rotating flap into the same drawing as its white backing.
 function useFlap(a: Point, b: Point, inward: Point, angle: MotionValue<number>) {
-	function corners(degrees: number, start = 0) {
+	const [left, right] = a[0] < b[0] ? [a, b] : [b, a];
+	const projection = useTransform(angle, (degrees) => {
 		const radians = (degrees * Math.PI) / 180;
 		const dx = inward[0] * Math.sin(radians) - 2.6 * Math.cos(radians);
 		const dy = inward[1] * Math.sin(radians) - 50 * Math.cos(radians);
 		// The projected flap reverses winding when its untaped inner face turns toward us.
 		const innerFace = (b[0] - a[0]) * dy >= (b[1] - a[1]) * dx;
-		if (start > 0 && innerFace) return "";
 		const edge = ([x, y]: Point, length: number) => `${x + length * dx},${y + length * dy}`;
-		return `${edge(a, start)} ${edge(b, start)} ${edge(b, 1)} ${edge(a, 1)}`;
-	}
-	const points = useTransform(angle, (v) => corners(v));
-	const tape = useTransform(angle, (v) => corners(v, 0.72));
-	return { points, tape };
+		const corners = (start: number) =>
+			`${edge(a, start)} ${edge(b, start)} ${edge(b, 1)} ${edge(a, 1)}`;
+		// A flap spans the front's 152 units and folds across half the 112-unit side.
+		const across = (right[0] - left[0]) / 152;
+		const slope = (right[1] - left[1]) / 152;
+		return {
+			points: corners(0),
+			tape: innerFace ? "" : corners(0.72),
+			grain: `matrix(${across},${slope},${dx / 56},${dy / 56},${left[0]},${left[1]})`,
+		};
+	});
+	return {
+		points: useTransform(projection, (v) => v.points),
+		tape: useTransform(projection, (v) => v.tape),
+		grain: useTransform(projection, (v) => v.grain),
+	};
 }
 
 export default function GarageWidget() {
@@ -260,6 +271,7 @@ export function GarageBox({
 }) {
 	const closed = useMotionValue(90);
 	const corrugation = useId();
+	const flapTexture = useId();
 	const { frontLeft, frontRight, backRight, backLeft } = rim;
 	const flapAngle = angle ?? closed;
 	const front = useFlap(frontLeft, frontRight, [21.5, -17], flapAngle);
@@ -282,6 +294,16 @@ export function GarageBox({
 					<stop offset=".5" stopColor="#ffe9b0" stopOpacity=".028" />
 					<stop offset="1" stopColor="#713d18" stopOpacity=".035" />
 				</linearGradient>
+				<g id={flapTexture}>
+					<rect width="152" height="56" fill={`url(#${corrugation})`} />
+					<image
+						href={cardboard.src}
+						width="152"
+						height="56"
+						preserveAspectRatio="xMidYMid slice"
+						opacity=".18"
+					/>
+				</g>
 			</defs>
 			<g
 				className="widget-surface widget-shadow"
@@ -328,11 +350,15 @@ export function GarageBox({
 				<image href={smiley} x="94" y="54" width="38" height="38" transform="rotate(13 113 73)" />
 			</g>
 			<motion.polygon points={back.points} fill="#f0d59a" />
-			<motion.polygon points={back.points} fill={`url(#${corrugation})`} />
+			<motion.g style={{ transform: back.grain, transformOrigin: "0 0" }}>
+				<use href={`#${flapTexture}`} />
+			</motion.g>
 			<motion.polygon points={back.tape} fill="#f9eac3" />
 			<AnimatePresence>{open && <BoxGlow />}</AnimatePresence>
 			<motion.polygon points={front.points} fill="#f0d59a" />
-			<motion.polygon points={front.points} fill={`url(#${corrugation})`} />
+			<motion.g style={{ transform: front.grain, transformOrigin: "0 0" }}>
+				<use href={`#${flapTexture}`} />
+			</motion.g>
 			<motion.polygon points={front.tape} fill="#f9eac3" />
 		</svg>
 	);

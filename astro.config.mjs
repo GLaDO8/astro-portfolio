@@ -3,7 +3,6 @@ import markdoc from "@astrojs/markdoc";
 import react from "@astrojs/react";
 import sitemap from "@astrojs/sitemap";
 import vercel from "@astrojs/vercel";
-import { glideSourceStamping } from "@srivarsank/glide/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, fontProviders } from "astro/config";
 import { healthDataPlugin, healthDevIntegration } from "./src/dev/health/healthDevIntegration.mjs";
@@ -187,12 +186,7 @@ export default defineConfig({
 		optimizeDeps: {
 			include: ["@google/model-viewer"],
 		},
-		plugins: [
-			tailwindcss(),
-			sidequestsPositionerPlugin(),
-			healthDataPlugin(),
-			{ ...glideSourceStamping(), apply: "serve" },
-		],
+		plugins: [tailwindcss(), sidequestsPositionerPlugin(), healthDataPlugin()],
 	},
 	output: "static",
 });

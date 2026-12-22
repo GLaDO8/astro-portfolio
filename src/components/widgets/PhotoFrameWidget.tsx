@@ -1,5 +1,4 @@
 import {
-	animate,
 	type MotionValue,
 	motion,
 	useInView,
@@ -10,6 +9,7 @@ import {
 import { useEffect, useId, useRef } from "react";
 import halftone from "@/assets/widgets/halftone-photo.webp";
 import lettering from "@/assets/widgets/postit-me.svg";
+import { createPaperWind } from "./helper/paperWind";
 
 // The fixed strip overlaps the paper by one SVG unit to hide anti-aliasing at the seam.
 const tape = "M67.906 3.34L2.227 22.379L7.005 38.674L72.295 18.243Z";
@@ -17,16 +17,6 @@ const hingeLeft = "M6.727 37.714";
 const hingeRight = "72.015 17.283Z";
 const flat = `${hingeLeft}L24.491 99.191Q56 90.45 88.727 81.377L90.227 79.714Q81.12 48.5 ${hingeRight}`;
 const curled = `${hingeLeft}L22.5 93.5Q62 88 82 56L83 54Q78 38 ${hingeRight}`;
-
-function flutter(lift: MotionValue<number>, peak: number, duration: number) {
-	const rise = 0.23 + Math.random() * 0.12;
-	const rebound = peak * (0.38 + Math.random() * 0.34);
-	animate(lift, [lift.get(), peak, peak * 0.18, rebound, 0, rebound * 0.2, 0], {
-		duration,
-		times: [0, rise, rise + 0.19, rise + 0.35, 0.82, 0.91, 1],
-		ease: "easeInOut",
-	});
-}
 
 function PostIt({ lift }: { lift: MotionValue<number> }) {
 	const highlight = useId();
@@ -89,22 +79,26 @@ export default function PhotoFrameWidget() {
 	const visible = useInView(frame);
 	const reduceMotion = useReducedMotion();
 	const lift = useMotionValue(0);
+	const wind = useRef<ReturnType<typeof createPaperWind> | null>(null);
 	const tilt = useMotionValue(0);
 	const zoom = useMotionValue(1);
 	const reflection = useTransform(() => `rotate(${-tilt.get()}deg) scale(${1 / zoom.get()})`);
 
 	useEffect(() => {
 		if (!visible || reduceMotion) return;
-		function breeze() {
-			if (!lift.isAnimating()) {
-				flutter(lift, 0.7 + Math.random() * 0.25, 0.76 + Math.random() * 0.2);
-			}
-			timer = window.setTimeout(breeze, 1000 + Math.random() * 1400);
+		const breeze = createPaperWind();
+		wind.current = breeze;
+		let last = performance.now();
+		function update(now: number) {
+			const curl = breeze.advance((now - last) / 1000);
+			last = now;
+			if (lift.get() !== curl) lift.set(curl);
+			frameId = requestAnimationFrame(update);
 		}
-		let timer = window.setTimeout(breeze, 600 + Math.random() * 1000);
+		let frameId = requestAnimationFrame(update);
 		return () => {
-			window.clearTimeout(timer);
-			lift.stop();
+			cancelAnimationFrame(frameId);
+			wind.current = null;
 			lift.set(0);
 		};
 	}, [visible, reduceMotion, lift]);
@@ -113,9 +107,7 @@ export default function PhotoFrameWidget() {
 		<motion.div
 			ref={frame}
 			data-photo-frame
-			onHoverStart={() => {
-				if (!reduceMotion) flutter(lift, 1, 0.8);
-			}}
+			onHoverStart={() => wind.current?.hover()}
 			className="relative h-36 w-40 shrink-0 pt-2 scale-105 sm:h-auto sm:w-auto"
 			style={{ rotate: tilt, scale: zoom }}
 			transition={{ type: "spring", visualDuration: 0.25, bounce: 0.5 }}
