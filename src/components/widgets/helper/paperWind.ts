@@ -4,6 +4,7 @@ const step = 1 / 120;
 export function createPaperWind(random = Math.random) {
 	let lift = 0;
 	let velocity = 0;
+	let rebounding = false;
 	let time = 0;
 	let pending = 0;
 	let nextGust = 0.4 + random() * 0.6;
@@ -12,7 +13,7 @@ export function createPaperWind(random = Math.random) {
 	let hoverEnd = 0;
 	let pressure = 0;
 	let ripple = 0;
-	let releaseDrag = 40;
+	let releaseDrag = 26;
 
 	function tick() {
 		time += step;
@@ -24,7 +25,7 @@ export function createPaperWind(random = Math.random) {
 			nextGust = gustEnd + (random() < 0.23 ? 0.08 + random() * 0.14 : 0.65 + random() * 2);
 			nextRipple = sustained ? time + 0.12 : gustEnd;
 			ripple = 0;
-			releaseDrag = 14 + random() * 34;
+			releaseDrag = 14 + random() * 31;
 		}
 		if (time >= nextRipple && time < gustEnd) {
 			const amplitude = 0.06 + random() * 0.11;
@@ -34,13 +35,16 @@ export function createPaperWind(random = Math.random) {
 
 		const wind = time < gustEnd ? pressure + ripple : 0;
 		const target = time < hoverEnd ? Math.max(wind, 0.94) : wind;
-		const drag = target > 0 ? 40 : releaseDrag;
-		velocity += (900 * (target - lift) - drag * velocity) * step;
+		// Let the loose edge flex back more slowly after contact, until the wind catches it again.
+		if (target > 0) rebounding = false;
+		const stiffness = rebounding ? 320 : 900;
+		const drag = rebounding ? 9 : target > 0 ? 40 : releaseDrag;
+		velocity += (stiffness * (target - lift) - drag * velocity) * step;
 		lift += velocity * step;
 		if (lift <= 0) {
-			// Only a quick impact against the photo can lift the corner again.
 			lift = 0;
-			velocity = velocity < -6 ? -velocity * 0.48 : 0;
+			rebounding = !rebounding && velocity < -3.5;
+			velocity = rebounding ? Math.min(8, -velocity * 0.85) : 0;
 		}
 	}
 

@@ -18,9 +18,10 @@ test("a sustained breeze ripples above the frame and survives a hover gust", () 
 	assert.ok(Math.min(...after) > 0.3);
 });
 
-test("short gusts settle quickly and only hard landings bounce", () => {
+test("firm landings produce one visible rebound and soft landings settle flat", () => {
 	for (const [release, bounces] of [
 		[0.1, true],
+		[0.5, true],
 		[0.9, false],
 	]) {
 		// Give both gusts the same timing and pressure, then vary how abruptly they die down.
@@ -32,8 +33,17 @@ test("short gusts settle quickly and only hard landings bounce", () => {
 		const landing = samples.indexOf(0, peak);
 		assert.ok(samples[peak] > 0.25);
 		assert.ok(landing > peak && landing - peak < 24);
-		assert.equal(samples[landing + 2] > 0.02, bounces);
-		assert.equal(samples[landing + 24], 0);
+		const rebound = samples.slice(landing + 1);
+		if (!bounces) {
+			assert.equal(Math.max(...rebound), 0);
+			continue;
+		}
+		// Full curl is about 23px on desktop. Stay above 3px for at least four 60Hz frames.
+		assert.ok(rebound.filter((lift) => lift * 23 > 3).length >= 8);
+		assert.ok(Math.max(...rebound) < samples[peak] / 2);
+		const settled = rebound.indexOf(0);
+		assert.ok(settled > 0 && settled < 26);
+		assert.equal(Math.max(...rebound.slice(settled)), 0);
 	}
 });
 
