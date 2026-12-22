@@ -12,5 +12,17 @@ test("Writings frosts the moving sheets without animating a second copy behind t
 		/\["middle", "left", "right"\]\.map\(\(position\) => \([\s\S]*?class:list=\{\["file", position\]\}[^>]*>\s*<use href="#markdown-file"/,
 	);
 	assert.equal(source.match(/href="#markdown-file"/g)?.length, 1);
-	assert.match(source, /backdrop-filter:\s*blur\(/);
+});
+
+test("the front flap and its frost follow the same opening angle", () => {
+	const css = readFileSync("src/styles/global.css", "utf8");
+	assert.match(css, /@property --folder-hover\s*{[^}]*syntax: "<angle>"/);
+	assert.match(css, /@property --folder-flex\s*{[^}]*syntax: "<angle>"/);
+	assert.match(source, /--folder-opening: max\(var\(--folder-hover\), var\(--folder-flex\)\)/);
+	assert.match(source, /rotateX\(calc\(-1 \* var\(--folder-opening\)\)\)/);
+	assert.match(source, /sin\(var\(--folder-opening\)\)/);
+	assert.match(source, /--folder-hover: 34deg/);
+	assert.match(source, /@keyframes flex-front\s*{[^}]*--folder-flex: \d+deg/);
+	assert.match(source, /mask-intersect/);
+	assert.match(source, /url\(#folder-pocket\)/);
 });

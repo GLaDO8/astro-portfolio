@@ -16,3 +16,4 @@ health-data
 /.local-data/
 /.vercel/
 /.pnpm-store/
+/glide-components.json

@@ -42,6 +42,8 @@ pnpm dev
 ```
 
 Astro serves the site at `http://localhost:4321` by default.
+Open [Glide](http://localhost:4321/__glide/) on the same dev server to edit the site visually.
+Glide saves edits directly to source files.
 
 Useful commands:
 

@@ -67,7 +67,7 @@ const gallery = await Promise.all(
 
     <WritingsWidget />
 
-    <ProjectsWidget />
+    {import.meta.env.DEV && <ProjectsWidget />}
 </section>
 
 <style>

@@ -9,6 +9,21 @@ const { onWritingsPage } = Astro.props;
 
 // Use the Music widget's hover spring for the CSS transform.
 const hoverSpring = spring({ keyframes: [0, 1], visualDuration: 0.22, bounce: 0.35 }).toString();
+
+// Measure up from the hinge in the flap's 256 × 240 viewBox.
+const hinge = 232;
+const layerCount = 5;
+const step = (hinge - 95) / layerCount;
+const frostLayers = Array.from({ length: layerCount }, (_, i) => {
+	const near = i * step;
+	const far = near + step;
+	// Gaussian variances add. Apply only the extra blur needed since the last layer.
+	const distance = Math.sqrt(far ** 2 - near ** 2);
+	return {
+		maskImage: `url(#folder-pocket), linear-gradient(black ${hinge - far}px, transparent ${hinge - near}px)`,
+		backdropFilter: `blur(calc(${distance}px * (0.035 + 0.2 * sin(var(--folder-opening)))))`,
+	};
+});
 ---
 
 <a
@@ -70,9 +85,9 @@ const hoverSpring = spring({ keyframes: [0, 1], visualDuration: 0.22, bounce: 0.
                     <path id="folder-front" d="M19 95H118Q126 95 131 101L147 121Q152 127 161 127H237
                         C243 127 247 131 246 137L237 224Q236 232 228 232H27Q19 232 18 224L10 105
                         C9.5 99 13 95 19 95Z" />
-                    <clipPath id="folder-pocket" clipPathUnits="objectBoundingBox">
-                        <use href="#folder-front" transform={`scale(${1 / 256} ${1 / 240})`} />
-                    </clipPath>
+                    <mask id="folder-pocket" maskContentUnits="objectBoundingBox">
+                        <use href="#folder-front" fill="white" transform={`scale(${1 / 256} ${1 / 240})`} />
+                    </mask>
                 </defs>
             </svg>
             <!-- Paint both white edges behind the lining so the seam stays purple. -->
@@ -92,9 +107,12 @@ const hoverSpring = spring({ keyframes: [0, 1], visualDuration: 0.22, bounce: 0.
                     <use href="#markdown-file" />
                 </svg>
             ))}
-            <!-- Blur the moving sheets directly. Keep the rim outside the blur's clip. -->
+            <!-- Keep a little frost at the hinge, then soften the sheets as the gap opens. -->
             <div class="flap front" aria-hidden="true">
-                <div class="pocket absolute inset-0"></div>
+                <div class="absolute inset-0 backdrop-blur-[2px] [mask-image:url(#folder-pocket)]"></div>
+                {frostLayers.map((style) => (
+                    <div class="absolute inset-0 mask-intersect" style={style}></div>
+                ))}
                 <svg viewBox="0 0 256 240" class="relative w-full">
                     <use href="#folder-front" fill="url(#folder-face)" fill-opacity=".82"
                         stroke="#48169a" stroke-opacity=".32" stroke-width="1" />
@@ -143,18 +161,9 @@ const hoverSpring = spring({ keyframes: [0, 1], visualDuration: 0.22, bounce: 0.
     }
 
     .front {
-        --open: perspective(64rem) rotateX(-34deg);
-        --lift: .91;
-    }
-
-    .rear {
-        --open: perspective(64rem) rotateX(10deg) scaleY(1.1);
-        --lift: 1.045;
-    }
-
-    .pocket {
-        clip-path: url(#folder-pocket);
-        backdrop-filter: blur(5px);
+        /* Hover can pause an idle flex mid-swing. Avoid adding the two angles. */
+        --folder-opening: max(var(--folder-hover), var(--folder-flex));
+        transform: perspective(64rem) rotateX(calc(-1 * var(--folder-opening)));
     }
 
     .file {
@@ -189,15 +198,19 @@ const hoverSpring = spring({ keyframes: [0, 1], visualDuration: 0.22, bounce: 0.
 
     @media (prefers-reduced-motion: no-preference) {
         .folder {
-            transition: transform var(--hover-spring);
+            transition: transform var(--hover-spring), --folder-hover 420ms cubic-bezier(.22, 1.35, .36, 1);
         }
 
-        .file, .flap {
+        .file, .rear {
             transition: transform 420ms cubic-bezier(.22, 1.35, .36, 1);
         }
 
         [data-folder-idle="flaps"] .flap {
-            animation: flex-folder 420ms ease-in-out var(--pause, 1.4s);
+            animation: flex-rear 420ms ease-in-out var(--pause, 1.4s);
+        }
+
+        [data-folder-idle="flaps"] .front {
+            animation-name: flex-front;
         }
 
         [data-folder-idle="pages"] .file use {
@@ -205,6 +218,7 @@ const hoverSpring = spring({ keyframes: [0, 1], visualDuration: 0.22, bounce: 0.
         }
 
         a:is(:hover, :focus-visible) .folder {
+            --folder-hover: 34deg;
             transform: rotate(-6deg) scale(1.1);
         }
 
@@ -212,8 +226,8 @@ const hoverSpring = spring({ keyframes: [0, 1], visualDuration: 0.22, bounce: 0.
             transform: var(--fan);
         }
 
-        a:is(:hover, :focus-visible) .flap {
-            transform: var(--open);
+        a:is(:hover, :focus-visible) .rear {
+            transform: perspective(64rem) rotateX(10deg) scaleY(1.1);
         }
 
         a:is(:hover, :focus-visible) :is(.file use, .flap) {
@@ -221,9 +235,12 @@ const hoverSpring = spring({ keyframes: [0, 1], visualDuration: 0.22, bounce: 0.
         }
     }
 
-    @keyframes flex-folder {
-        0%, 100% { scale: 1; }
-        39% { scale: 1 var(--lift); }
+    @keyframes flex-front {
+        39% { --folder-flex: 31deg; }
+    }
+
+    @keyframes flex-rear {
+        39% { scale: 1 1.045; }
     }
 
     @keyframes peek {

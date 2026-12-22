@@ -43,6 +43,9 @@ test("MusicWidget SSR emits browser-loadable preview icon URLs", () => {
 	assert.doesNotMatch(html, /src="file:\/\//);
 	assert.match(html, /src="data:image\/svg\+xml,%3Csvg%2F%3E"/);
 	assert.doesNotMatch(html, /record(?:%20| )content\.webp/);
+
+	// Keep the artwork and text on one layer during the idle animation.
+	assert.match(html, /<span class="[^"]*music-widget-float motion-safe:will-change-transform"/);
 });
 
 test("MusicWidget omits the preview control when no preview is available", () => {

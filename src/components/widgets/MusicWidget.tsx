@@ -749,7 +749,7 @@ export default function MusicWidget({
 				<span
 					className={cn(
 						"pointer-events-none absolute -top-4 left-1/2 z-50 -ml-3 -translate-x-1/2 rotate-7",
-						isRecordVisible && "music-widget-float",
+						isRecordVisible && "music-widget-float motion-safe:will-change-transform",
 					)}
 				>
 					<motion.span
