@@ -12,7 +12,7 @@ export type SnapsGalleryItem = {
 
 export default function SnapsGallery({ snaps }: { snaps: readonly SnapsGalleryItem[] }) {
 	return (
-		<div className="@container mx-auto max-w-[96rem]">
+		<div className="@container mx-auto max-w-[96rem] pt-6 sm:pt-10">
 			<section
 				data-snaps-grid
 				className="relative grid grid-cols-2 items-start gap-6 p-6"
