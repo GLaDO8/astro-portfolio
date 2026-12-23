@@ -1,5 +1,7 @@
 import shuffled from "../../lib/fisher-shuffle.ts";
+import { bindStack, stackOrder } from "./photoStack.ts";
 
+const mobileQuery = "(width < 48rem)";
 const random = (min: number, max: number) => min + Math.random() * (max - min);
 
 export function photoOrder(ids: string[], selected: string[]) {
@@ -10,9 +12,9 @@ export function photoOrder(ids: string[], selected: string[]) {
 
 // Distances are in hundredths of the board width. Keep neighbors paired
 // even when several tall photos land in the same column.
-export function printPositions(ratios: number[], compact: boolean) {
+export function printPositions(ratios: number[]) {
 	const next = [5, 11];
-	const inset = compact ? 3 : 4.5;
+	const inset = 4.5;
 	const firstTilt = Math.random() < 0.5 ? 1 : -1;
 	const positions = ratios.map((ratio, index) => {
 		const column = index % 2;
@@ -21,8 +23,7 @@ export function printPositions(ratios: number[], compact: boolean) {
 			next[0] = Math.max(next[0], earliest);
 			next[1] = Math.max(next[1], earliest);
 		}
-		const width =
-			Math.min(ratio < 1 ? random(27, 31) : random(36, 41), 44 * ratio) + (compact ? 3 : 0);
+		const width = Math.min(ratio < 1 ? random(27, 31) : random(36, 41), 44 * ratio);
 		const left = 50 * column + random(inset, 50 - inset - width);
 		const top = next[column];
 		const direction = (Math.floor(index / 2) + column) % 2 ? -firstTilt : firstTilt;
@@ -35,7 +36,9 @@ export function printPositions(ratios: number[], compact: boolean) {
 
 export function arrangeRoll(page: Document, selected: string[] = []) {
 	const grid = page.querySelector<HTMLElement>("[data-snaps-grid]");
-	if (!grid || grid.hasAttribute("data-arranged")) return;
+	if (!grid) return;
+	const mobile = matchMedia(mobileQuery).matches;
+	if (grid.hasAttribute("data-arranged") && grid.hasAttribute("data-stack") === mobile) return;
 
 	const prints = new Map<string, { frame: HTMLElement; image: HTMLImageElement }>();
 	for (const frame of grid.querySelectorAll<HTMLElement>("figure[data-snap]")) {
@@ -43,13 +46,27 @@ export function arrangeRoll(page: Document, selected: string[] = []) {
 		if (image && frame.dataset.snap) prints.set(frame.dataset.snap, { frame, image });
 	}
 
-	const order = photoOrder([...prints.keys()], selected);
+	// The widget paints its front Polaroid last. The swipe stack puts it first.
+	const order = photoOrder([...prints.keys()], mobile ? selected.toReversed() : selected);
+	grid.dataset.arranged = selected.length ? "widget" : "direct";
 	const items = order.map((id) => prints.get(id)).filter((item) => item !== undefined);
 	const ratios = items.map(
 		({ image }) => Number(image.getAttribute("width")) / Number(image.getAttribute("height")),
 	);
-	const { positions, height } = printPositions(ratios, matchMedia("(max-width: 40rem)").matches);
-	grid.dataset.arranged = selected.length ? "widget" : "direct";
+	grid.toggleAttribute("data-stack", mobile);
+	if (mobile) {
+		grid.style.height = "";
+		stackOrder(ratios).forEach((index, depth) => {
+			const { frame, image } = items[index];
+			frame.style.left = frame.style.top = frame.style.rotate = "";
+			frame.style.width = `min(82vw, 28rem, calc(${68 * ratios[index]}dvh + 2 * var(--print-edge)))`;
+			if (depth < 3) image.loading = "eager";
+			grid.append(frame);
+		});
+		return prints;
+	}
+
+	const { positions, height } = printPositions(ratios);
 	grid.style.height = `${height}cqw`;
 	items.forEach(({ frame, image }, index) => {
 		const { left, top, width, tilt } = positions[index];
@@ -61,6 +78,18 @@ export function arrangeRoll(page: Document, selected: string[] = []) {
 		grid.append(frame);
 	});
 	return prints;
+}
+
+export function mountRoll() {
+	const grid = document.querySelector<HTMLElement>("[data-snaps-grid]");
+	if (!grid) return;
+	arrangeRoll(document);
+	const mobile = matchMedia(mobileQuery);
+	const controller = new AbortController();
+	const { signal } = controller;
+	bindStack(grid, mobile, signal);
+	mobile.addEventListener("change", () => arrangeRoll(document), { signal });
+	document.addEventListener("astro:before-swap", () => controller.abort(), { once: true });
 }
 
 // Both directions use the rendered paper size, including responsive widget zoom.
@@ -111,7 +140,7 @@ export function prepareRoll(event: DocumentEventMap["astro:before-preparation"])
 			const print = prints.get(id);
 			const source = sources[index];
 			const card = source.closest<HTMLElement>("[data-polaroid]");
-			if (!print || !card) return;
+			if (!print || !card || !print.frame.matches(":nth-child(-n+3)")) return;
 			print.frame.dataset.flying = "";
 			print.frame.style.viewTransitionName = card.style.viewTransitionName = `roll-${index}`;
 			print.image.style.background = `center / cover url("${source.src}")`;
@@ -176,10 +205,10 @@ export function returnToStack(event: DocumentEventMap["astro:before-preparation"
 		);
 		const cards = link?.querySelectorAll<HTMLElement>("[data-polaroid]");
 		if (!link || !cards?.length) return;
-		const prints = visiblePrints(
-			[...grid.querySelectorAll<HTMLElement>("figure[data-snap]")],
-			innerHeight,
-		);
+		const frames = [...grid.querySelectorAll<HTMLElement>("figure[data-snap]")];
+		const prints = grid.hasAttribute("data-stack")
+			? frames.slice(0, 3).reverse()
+			: visiblePrints(frames, innerHeight);
 		if (!prints.length) return;
 		link.dataset.rollPhotos = JSON.stringify(prints.map((frame) => frame.dataset.snap));
 		if (!animate) return;

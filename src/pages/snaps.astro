@@ -10,7 +10,7 @@ const prints = await Promise.all(
 			src: image,
 			width: Math.min(720, image.width),
 			widths: [240, 480, 720, 1344],
-			sizes: "min(44vw, 42rem)",
+			sizes: "(width < 48rem) min(82vw, 28rem), min(44vw, 42rem)",
 			format: "webp",
 			quality: 85,
 		});
@@ -32,8 +32,8 @@ const prints = await Promise.all(
 </SnapsLayout>
 
 <script>
-    import { arrangeRoll, returnToStack } from "@/components/snaps/photoRoll";
+    import { mountRoll, returnToStack } from "@/components/snaps/photoRoll";
 
     document.addEventListener("astro:before-preparation", returnToStack);
-    document.addEventListener("astro:page-load", () => arrangeRoll(document));
+    document.addEventListener("astro:page-load", mountRoll);
 </script>
